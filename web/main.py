@@ -63,16 +63,41 @@ async def predict(request: PredictionRequest):
     features = np.asarray(request.features, dtype=np.float32)
     if not np.isfinite(features).all():
         raise HTTPException(status_code=422, detail="Feature vector contains invalid numbers.")
-    distances = np.linalg.norm(X - features, axis=1)
-    k = min(5, len(distances))
-    nearest = np.argsort(distances)[:k]
-    values, counts = np.unique(y[nearest], return_counts=True)
-    best = str(values[np.argmax(counts)])
-    confidence = float(np.max(counts) / k)
-    best_distance = float(distances[nearest[0]])
+    # A one-hand sign can be performed with either physical hand. The
+    # training set stores the detected hand in a left/right slot, so compare
+    # both slot arrangements for one-hand inputs. Keep two-hand inputs intact.
+    blocks = features.reshape(2, 63)
+    candidates = [features]
+    if np.allclose(blocks[0], 0.0) or np.allclose(blocks[1], 0.0):
+        candidates.append(np.concatenate([blocks[1], blocks[0]]))
+
+    best_result = None
+    for candidate in candidates:
+        distances = np.linalg.norm(X - candidate, axis=1)
+        k = min(5, len(distances))
+        nearest = np.argsort(distances)[:k]
+        values, counts = np.unique(y[nearest], return_counts=True)
+        label = str(values[np.argmax(counts)])
+        confidence = float(np.max(counts) / k)
+        best_distance = float(distances[nearest[0]])
+        result = (best_distance, label, confidence)
+        if best_result is None or result[0] < best_result[0]:
+            best_result = result
+
+    best_distance, best, confidence = best_result
     if best_distance > 1.5 or confidence < 0.4:
-        return {"label": "UNKNOWN", "confidence": confidence, "samples": len(X)}
-    return {"label": best, "confidence": confidence, "distance": best_distance, "samples": len(X)}
+        return {
+            "label": "UNKNOWN",
+            "confidence": confidence,
+            "distance": best_distance,
+            "samples": len(X)
+        }
+    return {
+        "label": best,
+        "confidence": confidence,
+        "distance": best_distance,
+        "samples": len(X)
+    }
 
 
 @app.get("/api/signs/{letter}", include_in_schema=False)
