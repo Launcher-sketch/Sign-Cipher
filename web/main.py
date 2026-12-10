@@ -63,9 +63,8 @@ async def predict(request: PredictionRequest):
     features = np.asarray(request.features, dtype=np.float32)
     if not np.isfinite(features).all():
         raise HTTPException(status_code=422, detail="Feature vector contains invalid numbers.")
-    # A one-hand sign can be performed with either physical hand. The
-    # training set stores the detected hand in a left/right slot, so compare
-    # both slot arrangements for one-hand inputs. Keep two-hand inputs intact.
+    # A one-hand sign can be performed with either physical hand. Compare
+    # both feature-slot arrangements for one-hand inputs.
     blocks = features.reshape(2, 63)
     candidates = [features]
     if np.allclose(blocks[0], 0.0) or np.allclose(blocks[1], 0.0):
@@ -76,28 +75,41 @@ async def predict(request: PredictionRequest):
         distances = np.linalg.norm(X - candidate, axis=1)
         k = min(5, len(distances))
         nearest = np.argsort(distances)[:k]
-        values, counts = np.unique(y[nearest], return_counts=True)
-        label = str(values[np.argmax(counts)])
+        neighbour_labels, counts = np.unique(y[nearest], return_counts=True)
+
+        # Score each letter by its own closest examples. This prevents a
+        # dense cluster of near-duplicate samples for one letter from
+        # winning only because it occupies more of the nearest-neighbour list.
+        class_scores = []
+        for class_label in np.unique(y):
+            class_distances = np.sort(distances[y == class_label])
+            score = float(np.mean(class_distances[:min(3, len(class_distances))]))
+            class_scores.append((score, str(class_label)))
+        class_scores.sort(key=lambda item: item[0])
+
+        best_score, best = class_scores[0]
         confidence = float(np.max(counts) / k)
         best_distance = float(distances[nearest[0]])
-        result = (best_distance, label, confidence)
+        alternatives = [
+            {"label": label, "distance": round(score, 4)}
+            for score, label in class_scores[:3]
+        ]
+        result = (best_score, best_distance, best, confidence, alternatives)
         if best_result is None or result[0] < best_result[0]:
             best_result = result
 
-    best_distance, best, confidence = best_result
-    if best_distance > 1.5 or confidence < 0.4:
-        return {
-            "label": "UNKNOWN",
-            "confidence": confidence,
-            "distance": best_distance,
-            "samples": len(X)
-        }
-    return {
+    best_score, best_distance, best, confidence, alternatives = best_result
+    response = {
         "label": best,
         "confidence": confidence,
         "distance": best_distance,
+        "class_score": best_score,
+        "alternatives": alternatives,
         "samples": len(X)
     }
+    if best_distance > 1.5 or confidence < 0.4:
+        response["label"] = "UNKNOWN"
+    return response
 
 
 @app.get("/api/signs/{letter}", include_in_schema=False)
