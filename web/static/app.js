@@ -138,7 +138,7 @@ let lastAddedAt = 0;
 let sentence = "";
 
 function normalizeLandmarks(landmarks) {
-  const points = landmarks.map(p => [p.x, p.y, p.z]);
+  const points = landmarks.map(p => [1 - p.x, p.y, p.z]);
   const origin = points[0];
   const moved = points.map(p => [p[0]-origin[0], p[1]-origin[1], p[2]-origin[2]]);
   const scale = Math.max(...moved.map(p => Math.max(Math.abs(p[0]), Math.abs(p[1]))));
@@ -151,8 +151,10 @@ function makeFeatureVector(result) {
   (result.landmarks || []).forEach((landmarks, index) => {
     const side = result.handedness?.[index]?.[0]?.categoryName?.toLowerCase();
     const values = normalizeLandmarks(landmarks);
-    if (side === "left") left.splice(0, 63, ...values);
-    else if (side === "right") right.splice(0, 63, ...values);
+    // The desktop training pipeline mirrored the selfie frame before extraction.
+    // Mirror X and swap handedness here to keep the same feature convention.
+    if (side === "left") right.splice(0, 63, ...values);
+    else if (side === "right") left.splice(0, 63, ...values);
   });
   return [...left, ...right];
 }
