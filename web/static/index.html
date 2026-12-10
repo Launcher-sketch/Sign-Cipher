@@ -81,6 +81,35 @@
         <p>Discover the different ways Sign Cipher aims to make sign language more accessible. Interactive tools are being brought online in stages.</p>
       </div>
       <div class="feature-grid">
+      <section class="workspace-section" id="workspace">
+        <div class="section-heading workspace-heading">
+          <div><div class="eyebrow">TRY THE INTERACTIVE TOOLS</div><h2>Make it <span class="gradient-text">work.</span></h2></div>
+          <p>Camera-based alphabet recognition runs with your browser camera and the project's trained sample dataset. Results may be uncertain; this is an experimental learning tool, not a certified translator.</p>
+        </div>
+        <div class="tool-grid">
+          <article class="tool-card camera-card">
+            <div class="tool-card-heading"><div><span class="feature-number">01 / LIVE CAMERA</span><h3>Sign to text</h3></div><span class="tool-pill" id="cameraState">CAMERA OFF</span></div>
+            <div class="camera-stage"><video id="cameraVideo" autoplay playsinline muted></video><div class="camera-placeholder" id="cameraPlaceholder"><span>◎</span><strong>Your camera preview</strong><small>Start the camera to begin hand tracking.</small></div></div>
+            <div class="camera-actions"><button class="button button-primary" id="startCamera" type="button">Start camera</button><button class="button button-secondary" id="stopCamera" type="button" disabled>Stop</button></div>
+            <p class="tool-message" id="cameraMessage" role="status">Camera access is requested only when you press Start camera. Video is processed in your browser; only hand landmark numbers are sent for matching.</p>
+            <div class="prediction-panel"><span class="tiny-label">CURRENT PREDICTION</span><strong id="currentPrediction">—</strong><small id="predictionConfidence">Waiting for a hand</small></div>
+            <div class="recognized-output"><span class="tiny-label">RECOGNIZED TEXT</span><p id="recognizedText" aria-live="polite">Your letters will appear here.</p><div class="output-actions"><button class="small-action" id="clearRecognized" type="button">Clear</button><button class="small-action" id="copyRecognized" type="button">Copy text</button></div></div>
+          </article>
+          <article class="tool-card text-card">
+            <div class="tool-card-heading"><div><span class="feature-number">02 / TEXT & SPEECH</span><h3>Text to sign</h3></div><span class="tool-pill">ALPHABET IMAGES</span></div>
+            <label class="tool-label" for="signInput">Enter a word or sentence</label>
+            <textarea id="signInput" rows="3" maxlength="120" placeholder="Type something to spell..."></textarea>
+            <div class="camera-actions"><button class="button button-primary" id="showSigns" type="button">Show signs</button><button class="button button-secondary" id="speakText" type="button">Speak text</button></div>
+            <div class="sign-sequence" id="signSequence" aria-live="polite"><span class="sequence-empty">Your alphabet sign sequence will appear here.</span></div>
+            <div class="tool-divider"></div>
+            <span class="feature-number">03 / SPEECH INPUT</span><h3 class="sub-tool-title">Speak to sign</h3>
+            <p class="tool-message">Use your browser's speech recognition, if supported, to turn speech into text and display its alphabet references.</p>
+            <button class="button button-secondary" id="startSpeech" type="button">Start speech input</button>
+            <p class="tool-message" id="speechMessage" role="status">Microphone access is requested only when you start speech input.</p>
+          </article>
+        </div>
+      </section>
+
         <article class="feature-card feature-primary">
           <div class="feature-icon">⌁</div><span class="feature-number">01 / RECOGNITION</span>
           <h3>Sign to text</h3><p>Explore the idea of translating hand gestures into readable text with computer vision.</p>
