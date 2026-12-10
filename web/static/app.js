@@ -213,9 +213,15 @@ async function processCameraFrame() {
         const prediction = await predictFeatures(makeFeatureVector(result));
         const label = prediction.label || "UNKNOWN";
         currentPrediction.textContent = label;
+        const distanceText = Number.isFinite(prediction.distance)
+          ? ` · distance ${prediction.distance.toFixed(2)}`
+          : "";
         predictionConfidence.textContent = prediction.confidence != null
-          ? `Match confidence: ${Math.round(prediction.confidence * 100)}% · ${prediction.samples} samples`
+          ? `Match confidence: ${Math.round(prediction.confidence * 100)}% · ${prediction.samples} samples${distanceText}`
           : "No confident match";
+        if (label === "UNKNOWN") {
+          cameraMessage.textContent = `Hand detected, but no close trained match yet (distance ${Number.isFinite(prediction.distance) ? prediction.distance.toFixed(2) : "unavailable"}; limit 1.50). Try a sign included in the training set.`;
+        }
         if (label !== "UNKNOWN" && label !== "NO DATA" && label === lastCandidate) stableFrames++;
         else { lastCandidate = label; stableFrames = 0; }
         if (label !== "UNKNOWN" && label !== "NO DATA" && stableFrames >= 8 && Date.now() - lastAddedAt > 1400) {
