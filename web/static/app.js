@@ -172,16 +172,30 @@ async function predictFeatures(features) {
 async function loadHandLandmarker() {
   if (handLandmarker) return handLandmarker;
   cameraMessage.textContent = "Loading browser hand-tracking model…";
-  const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22");
-  const fileset = await vision.FilesetResolver.forVisionTasks(
-    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"
-  );
-  handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" },
-    runningMode: "VIDEO", numHands: 2,
-    minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.55
-  });
-  return handLandmarker;
+  // Import the documented ESM bundle explicitly; the package root is not a
+  // reliable browser module URL on all CDN/browser combinations.
+  const cdnBases = [
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22",
+    "https://unpkg.com/@mediapipe/tasks-vision@0.10.22"
+  ];
+  let vision = null;
+  let lastLoadError = null;
+  for (const base of cdnBases) {
+    try {
+      vision = await import(`${base}/vision_bundle.mjs`);
+      const fileset = await vision.FilesetResolver.forVisionTasks(`${base}/wasm`);
+      handLandmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task" },
+        runningMode: "VIDEO", numHands: 2,
+        minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.55, minTrackingConfidence: 0.55
+      });
+      return handLandmarker;
+    } catch (error) {
+      lastLoadError = error;
+      vision = null;
+    }
+  }
+  throw new Error(`Could not load the hand-tracking library. Check your internet connection or try again later. ${lastLoadError?.message || ""}`);
 }
 async function processCameraFrame() {
   if (!cameraStream || !handLandmarker) return;
