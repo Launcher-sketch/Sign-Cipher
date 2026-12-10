@@ -75,7 +75,7 @@ async def predict(request: PredictionRequest):
         distances = np.linalg.norm(X - candidate, axis=1)
         k = min(5, len(distances))
         nearest = np.argsort(distances)[:k]
-        neighbour_labels, counts = np.unique(y[nearest], return_counts=True)
+        neighbour_labels = y[nearest]
 
         # Score each letter by its own closest examples. This prevents a
         # dense cluster of near-duplicate samples for one letter from
@@ -88,7 +88,9 @@ async def predict(request: PredictionRequest):
         class_scores.sort(key=lambda item: item[0])
 
         best_score, best = class_scores[0]
-        confidence = float(np.max(counts) / k)
+        # Confidence reflects how many of the closest individual samples
+        # agree with the class-score winner, not merely the strongest class.
+        confidence = float(np.sum(neighbour_labels == best) / k)
         best_distance = float(distances[nearest[0]])
         alternatives = [
             {"label": label, "distance": round(score, 4)}
