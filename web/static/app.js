@@ -216,11 +216,16 @@ async function processCameraFrame() {
         const distanceText = Number.isFinite(prediction.distance)
           ? ` · distance ${prediction.distance.toFixed(2)}`
           : "";
+        const alternativesText = Array.isArray(prediction.alternatives)
+          ? ` · closest classes: ${prediction.alternatives.map(item => `${item.label} (${Number(item.distance).toFixed(2)})`).join(", ")}`
+          : "";
         predictionConfidence.textContent = prediction.confidence != null
-          ? `Match confidence: ${Math.round(prediction.confidence * 100)}% · ${prediction.samples} samples${distanceText}`
+          ? `Match confidence: ${Math.round(prediction.confidence * 100)}% · ${prediction.samples} samples${distanceText}${alternativesText}`
           : "No confident match";
         if (label === "UNKNOWN") {
           cameraMessage.textContent = `Hand detected, but no close trained match yet (distance ${Number.isFinite(prediction.distance) ? prediction.distance.toFixed(2) : "unavailable"}; limit 1.50). Try a sign included in the training set.`;
+        } else if (Array.isArray(prediction.alternatives) && prediction.alternatives.length > 1) {
+          cameraMessage.textContent = `Comparing sign shapes. Closest classes: ${prediction.alternatives.map(item => item.label).join(", ")}.`;
         }
         if (label !== "UNKNOWN" && label !== "NO DATA" && label === lastCandidate) stableFrames++;
         else { lastCandidate = label; stableFrames = 0; }
