@@ -174,8 +174,11 @@ async function loadHandLandmarker() {
   cameraMessage.textContent = "Loading browser hand-tracking model…";
   // Import the documented ESM bundle explicitly; the package root is not a
   // reliable browser module URL on all CDN/browser combinations.
+  // Try the pinned jsDelivr build first, then its version-resolved build,
+  // and finally UNPKG. Keep the WASM path on the matching package CDN.
   const cdnBases = [
     "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22",
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision",
     "https://unpkg.com/@mediapipe/tasks-vision@0.10.22"
   ];
   let vision = null;
