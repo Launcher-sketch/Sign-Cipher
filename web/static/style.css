@@ -8,3 +8,59 @@
 /* Simple multi-page layout */
 .simple-page{min-height:100vh}.simple-main{max-width:1050px;margin:0 auto;padding:72px 30px 90px;min-height:calc(100vh - 145px)}.simple-hero{max-width:720px;padding:35px 0 48px}.simple-hero h1,.page-intro h1{font-size:clamp(44px,7vw,72px);line-height:1.02;margin:22px 0}.simple-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.simple-link{display:flex;flex-direction:column;gap:12px;min-height:175px;padding:24px;border:1px solid var(--line);border-radius:9px;background:var(--panel);transition:border-color .2s,transform .2s}.simple-link:hover{border-color:var(--cyan);transform:translateY(-2px)}.simple-link>span,.simple-link small{color:var(--muted);font-size:12px}.simple-link strong{font:600 24px var(--display)}.simple-link b{margin-top:auto;color:var(--cyan);font-size:13px}.page-intro{max-width:720px;margin-bottom:35px}.page-intro h1{margin-bottom:14px}.simple-main .tool-grid{max-width:760px;grid-template-columns:1fr}.simple-main .tool-card{background:var(--panel)}.simple-footer{max-width:1050px;margin:auto;padding:22px 30px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:13px}.simple-footer a:hover{color:var(--cyan)}.about-copy{max-width:680px;margin-top:40px;color:var(--muted);line-height:1.8}.about-copy h2{color:var(--text);font:600 22px var(--display);margin:28px 0 8px}.simple-main .learn-panel{margin-top:20px}.simple-main .alphabet-picker{max-width:450px}.simple-main .letter-preview{max-width:420px}.simple-main .camera-stage{max-width:700px}.simple-main .tool-message{line-height:1.6}
 @media(max-width:700px){.simple-main{padding:45px 20px 65px}.simple-links{grid-template-columns:1fr}.site-header{padding:0 20px;height:auto;min-height:70px}.desktop-nav{gap:12px;flex-wrap:wrap;justify-content:flex-end;font-size:11px}.simple-footer{padding:20px}.simple-main .learn-panel{grid-template-columns:1fr}}
+
+
+/* Alignment pass: shared page grid, predictable spacing and responsive navigation */
+.simple-page{background:var(--bg);min-height:100vh}
+.simple-page .site-header{width:min(100% - 48px,1050px);max-width:1050px;height:76px;padding:0;display:flex;align-items:center;justify-content:space-between;gap:28px;margin:0 auto;border-bottom:1px solid var(--line)}
+.simple-page .brand{flex:0 0 auto;white-space:nowrap}
+.simple-page .desktop-nav{display:flex;align-items:center;justify-content:flex-end;gap:clamp(14px,2.2vw,26px);flex:1;min-width:0;flex-wrap:nowrap}
+.simple-page .desktop-nav a{white-space:nowrap;font-size:13px;line-height:1.4;padding:10px 0}
+.simple-main{width:min(100% - 48px,990px);max-width:990px;min-height:calc(100vh - 150px);margin:0 auto;padding:64px 0 88px}
+.simple-hero,.page-intro{width:100%;max-width:720px;margin:0 0 38px;padding:0}
+.simple-hero h1,.page-intro h1{font-size:clamp(42px,6vw,66px);line-height:1.08;letter-spacing:-2.5px;margin:18px 0 16px}
+.simple-hero .hero-description,.page-intro .hero-description{max-width:620px;margin:0;font-size:15px;line-height:1.75}
+.simple-links{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+.simple-link{min-width:0;min-height:190px;padding:24px;gap:13px;justify-content:flex-start}
+.simple-link>span{line-height:1.4}.simple-link strong{font-size:22px;line-height:1.25}.simple-link small{font-size:13px;line-height:1.6;max-width:360px}.simple-link b{font-size:13px;line-height:1.4}
+.simple-main .tool-grid{width:100%;max-width:760px;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.simple-main .tool-card{width:100%;min-width:0;padding:26px}
+.simple-main .camera-stage{width:100%;max-width:none;height:clamp(230px,42vw,420px)}
+.simple-main .camera-actions{display:flex;align-items:center;gap:12px;margin:18px 0}
+.simple-main .button{min-height:44px;justify-content:center;line-height:1.2;padding:13px 18px}
+.simple-main button{font-family:var(--font)}
+.simple-main .text-card textarea{display:block;width:100%;min-height:112px;line-height:1.6}
+.simple-main .sign-sequence{width:100%;align-items:flex-start;gap:10px}
+.simple-main .learn-panel{width:100%;grid-template-columns:minmax(0,1fr) minmax(280px,.85fr);align-items:center;gap:40px;padding:34px}
+.simple-main .learn-copy{min-width:0}
+.simple-main .alphabet-picker{width:100%;max-width:455px;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.simple-main .letter-button{width:100%;min-width:0;font-size:12px}
+.simple-main .letter-preview{width:100%;max-width:none;min-width:0}
+.simple-main .letter-image-wrap{width:100%;height:clamp(240px,32vw,340px)}
+.simple-main .about-copy{width:100%;max-width:680px;margin-top:36px}
+.simple-footer{width:min(100% - 48px,990px);max-width:990px;margin:0 auto;padding:22px 0;display:flex;align-items:center;justify-content:space-between;gap:16px;line-height:1.5}
+.simple-footer>*{margin:0}
+.simple-page .desktop-nav a:hover,.simple-footer a:hover{color:var(--cyan)}
+@media(max-width:760px){
+ .simple-page .site-header{width:calc(100% - 40px);height:auto;min-height:72px;padding:14px 0;align-items:center;gap:15px;flex-wrap:wrap}
+ .simple-page .desktop-nav{order:3;flex:1 0 100%;justify-content:flex-start;gap:10px 22px;flex-wrap:wrap;padding:6px 0 2px}
+ .simple-page .desktop-nav a{font-size:12px;padding:4px 0}
+ .simple-main{width:calc(100% - 40px);padding:44px 0 64px}
+ .simple-hero,.page-intro{margin-bottom:30px}
+ .simple-links{grid-template-columns:1fr;gap:12px}
+ .simple-link{min-height:155px;padding:21px}
+ .simple-main .learn-panel{grid-template-columns:1fr;gap:26px;padding:22px}
+ .simple-main .letter-preview{max-width:480px}
+ .simple-main .tool-card{padding:20px}
+ .simple-footer{width:calc(100% - 40px);padding:20px 0;flex-wrap:wrap}
+}
+@media(max-width:420px){
+ .simple-page .site-header{width:calc(100% - 32px)}
+ .simple-main{width:calc(100% - 32px);padding-top:36px}
+ .simple-hero h1,.page-intro h1{font-size:42px;letter-spacing:-1.8px}
+ .simple-main .camera-actions{gap:8px}
+ .simple-main .button{padding:12px 13px;font-size:11px}
+ .simple-main .tool-card{padding:16px}
+ .simple-main .learn-panel{padding:17px}
+ .simple-footer{width:calc(100% - 32px)}
+}
