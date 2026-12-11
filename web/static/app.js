@@ -1,17 +1,30 @@
 const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const $=id=>document.getElementById(id);
 
-// Alphabet guide: every letter is a real button, with previous/next controls.
+// Public-domain ASL manual-alphabet chart, cropped to each handshape in the preview.
 const picker=$("alphabetPicker"),letterImage=$("letterImage");
 if(picker&&letterImage){
  const selected=$("selectedLetter"),hint=$("selectedHint"),idx=$("previewIndex");
+ const chart="https://www.urdupure.com/signatlas-universal-sign-language-asl/assets/img/asl-alphabet.png";
+ const centers={
+  A:[33,78],B:[115,78],C:[199,80],D:[291,78],E:[382,85],F:[458,78],G:[545,75],
+  H:[45,245],I:[160,240],J:[270,240],K:[360,245],L:[445,245],M:[540,245],
+  N:[35,480],O:[150,480],P:[255,485],Q:[370,480],R:[470,480],S:[550,480],
+  T:[32,670],U:[125,665],V:[210,665],W:[295,665],X:[380,665],Y:[470,665],Z:[555,680]
+ };
+ const zoom=2.15;
  let activeIndex=0;
  function choose(letter){
   const n=letters.indexOf(letter);if(n<0)return;activeIndex=n;
   picker.querySelectorAll("button").forEach(b=>{const active=b.dataset.letter===letter;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))});
-  selected.textContent=letter;if(hint)hint.textContent="Alphabet reference for "+letter;
+  selected.textContent=letter;
+  if(hint)hint.textContent=(letter==="J"||letter==="Z")?"ASL handshape for "+letter+" · includes movement":"ASL handshape for "+letter;
   if(idx)idx.textContent=String(n+1).padStart(2,"0")+" / 26";
-  letterImage.src="/api/signs/"+letter;letterImage.alt="Sign reference for letter "+letter;
+  const [x,y]=centers[letter];
+  letterImage.style.backgroundImage="url('"+chart+"')";
+  letterImage.style.backgroundSize=(612*zoom)+"px "+(1024*zoom)+"px";
+  letterImage.style.backgroundPosition="calc(50% - "+(x*zoom)+"px) calc(50% - "+(y*zoom)+"px)";
+  letterImage.setAttribute("aria-label","ASL handshape for letter "+letter);
  }
  letters.forEach(letter=>{const b=document.createElement("button");b.type="button";b.className="letter-button";b.textContent=letter;b.dataset.letter=letter;b.setAttribute("aria-label","Show letter "+letter);b.setAttribute("aria-pressed","false");b.addEventListener("click",()=>choose(letter));picker.appendChild(b)});
  $("previousLetter")?.addEventListener("click",()=>choose(letters[(activeIndex+25)%26]));
