@@ -41,6 +41,26 @@ async def home():
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/camera", include_in_schema=False)
+async def camera_page():
+    return FileResponse(STATIC_DIR / "camera.html")
+
+
+@app.get("/text", include_in_schema=False)
+async def text_page():
+    return FileResponse(STATIC_DIR / "text.html")
+
+
+@app.get("/learn", include_in_schema=False)
+async def learn_page():
+    return FileResponse(STATIC_DIR / "learn.html")
+
+
+@app.get("/about", include_in_schema=False)
+async def about_page():
+    return FileResponse(STATIC_DIR / "about.html")
+
+
 @app.get("/api/health")
 async def health():
     try:
