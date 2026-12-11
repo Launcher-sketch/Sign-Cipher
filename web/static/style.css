@@ -10,3 +10,66 @@
 @media(max-width:850px){.site-header{height:auto;min-height:75px;flex-wrap:wrap;padding:15px 0}.desktop-nav{order:3;flex:1 0 100%;justify-content:center;padding:4px 0}.home-hero{gap:20px;padding:25px 0 65px}.feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.camera-layout{grid-template-columns:1fr}.camera-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.tip-card{grid-column:1/-1}.learn-panel{gap:22px;padding:22px}}
 @media(max-width:600px){.site-header,.simple-main,.simple-footer{width:calc(100% - 36px)}.site-header{gap:12px}.desktop-nav{justify-content:flex-start;gap:18px;overflow-x:auto;white-space:nowrap}.desktop-nav a{font-size:11px}.header-cta{font-size:9px;padding:9px}.simple-main{padding:38px 0 58px}.home-hero{grid-template-columns:1fr;padding:15px 0 60px}.home-hero h1{font-size:54px;letter-spacing:-2.5px}.hero-art{min-height:310px}.art-window{max-width:340px}.art-content{height:220px}.art-hand{font-size:78px}.art-float{right:0;bottom:15px}.hero-actions{gap:17px;flex-wrap:wrap}.hero-note{margin-top:30px}.section-heading{display:block}.section-heading>p{margin-top:13px}.feature-grid{gap:9px}.feature-card{padding:17px;min-height:230px}.feature-icon{margin:14px 0 10px}.feature-card h3{font-size:15px}.page-intro h1{font-size:47px;letter-spacing:-2px}.camera-sidebar{grid-template-columns:1fr}.tip-card{grid-column:auto}.tool-card{padding:17px}.camera-stage{height:260px}.learn-panel{grid-template-columns:1fr;padding:17px}.letter-preview{width:100%}.letter-image-wrap{height:250px}.about-grid{grid-template-columns:1fr}.about-card p{min-height:0}.simple-footer{flex-wrap:wrap;justify-content:space-between}.simple-footer>span{order:3;flex-basis:100%}}
 @media(max-width:380px){.header-cta{display:none}.home-hero h1{font-size:46px}.feature-grid{grid-template-columns:1fr}.feature-card{min-height:190px}.camera-actions .button{flex:1}.alphabet-picker{gap:5px}}
+
+
+/* Final typography and overflow correction */
+html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{line-height:1.55;overflow-wrap:break-word;word-break:normal}
+h1,h2,h3,h4,p,small,strong,span,a,label,button{max-width:100%}
+h1,h2,h3{line-height:1.2;overflow-wrap:normal;word-break:normal}
+p{line-height:1.75;overflow-wrap:break-word}
+.simple-page .site-header{min-width:0;flex-wrap:wrap}
+.simple-page .brand{flex-shrink:0;line-height:1.3}
+.simple-page .desktop-nav{min-width:0;flex-wrap:wrap;row-gap:4px;line-height:1.5}
+.simple-page .desktop-nav a{display:inline-flex;align-items:center;line-height:1.5;white-space:normal}
+.simple-page .header-cta{flex-shrink:0;line-height:1.4}
+.simple-main{min-width:0}
+.home-hero,.hero-copy,.hero-art,.page-intro,.camera-layout,.camera-sidebar,.tool-card,.learn-panel,.learn-copy,.letter-preview,.about-grid,.about-card{min-width:0}
+.home-hero h1,.page-intro h1{display:block;max-width:100%;font-size:clamp(42px,5.5vw,66px);line-height:1.16;letter-spacing:-1.5px;overflow-wrap:normal;word-break:normal;text-wrap:balance}
+.home-hero h1 br{display:block;content:""}
+.gradient-text{display:inline;line-height:inherit;letter-spacing:inherit;overflow-wrap:normal}
+.hero-description,.page-intro .hero-description{max-width:62ch;line-height:1.8;overflow-wrap:break-word}
+.section-heading{align-items:flex-start;min-width:0}
+.section-heading h2{line-height:1.25;letter-spacing:-.3px;overflow-wrap:break-word}
+.section-heading>div,.section-heading>p{min-width:0}
+.feature-card{min-width:0;overflow:hidden}
+.feature-card h3{line-height:1.3;overflow-wrap:break-word}
+.feature-card p,.about-card p,.tip-card p{line-height:1.75;overflow-wrap:break-word}
+.tool-card-heading{min-width:0;flex-wrap:wrap}
+.tool-card-heading>div{min-width:0}
+.tool-card-heading h2,.sequence-heading h2,.about-card h2{line-height:1.3;overflow-wrap:break-word}
+.tool-pill,.output-count{max-width:100%;white-space:normal;line-height:1.45}
+.camera-stage{min-width:0}
+.camera-actions{align-items:center}
+.camera-actions .button{white-space:normal;line-height:1.35;text-align:center}
+.recognized-text,.tool-message,.sequence-note{overflow-wrap:anywhere;word-break:normal;line-height:1.75}
+.learn-panel{align-items:start}
+.learn-panel-heading{min-width:0;flex-wrap:wrap}
+.selected-letter{min-width:0;line-height:1.5}
+.selected-hint{overflow-wrap:anywhere}
+.preview-top{gap:10px;line-height:1.5;flex-wrap:wrap}
+.about-card{overflow:hidden}
+.simple-footer{line-height:1.6;flex-wrap:wrap}
+@media(max-width:850px){
+ .simple-page .site-header{align-items:center}
+ .simple-page .desktop-nav{justify-content:flex-start;flex:1 0 100%;order:3}
+ .home-hero{grid-template-columns:minmax(0,1fr) minmax(0,.9fr)}
+ .camera-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .home-hero{grid-template-columns:minmax(0,1fr)}
+ .home-hero h1,.page-intro h1{font-size:clamp(39px,10vw,54px);line-height:1.15;letter-spacing:-1.2px}
+ .section-heading{display:flex;flex-direction:column;gap:10px}
+ .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .camera-sidebar{grid-template-columns:minmax(0,1fr)}
+ .simple-page .desktop-nav{gap:7px 16px;overflow:visible}
+ .simple-page .desktop-nav a{font-size:11px}
+ .simple-footer>*{min-width:0}
+}
+@media(max-width:390px){
+ .feature-grid{grid-template-columns:minmax(0,1fr)}
+ .home-hero h1,.page-intro h1{font-size:40px}
+ .simple-page .header-cta{display:none}
+ .camera-actions .button{flex:1 1 120px}
+ .tool-card-heading{align-items:flex-start}
+}
