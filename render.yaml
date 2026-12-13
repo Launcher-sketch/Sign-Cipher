@@ -3,6 +3,6 @@ services:
     name: sign-cipher
     runtime: python
     plan: free
-    buildCommand: pip install -r web/requirements.txt
+    buildCommand: pip install -r web/requirements.txt && python web/vendor_mediapipe.py
     startCommand: uvicorn web.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
