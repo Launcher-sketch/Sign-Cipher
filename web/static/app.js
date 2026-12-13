@@ -168,11 +168,13 @@ if(video&&start&&stop){
    try{
     const result=landmarker.detectForVideo(video,now),count=result.landmarks?.length||0;
     latestResult=result;
-    if(count){
-     message.textContent=count+" hand(s) detected. Hold a trained alphabet sign steadily.";
+    if(count===1){
+     message.textContent="One hand detected. Hold a trained alphabet sign steadily.";
      void requestPrediction(result,now);
+    }else if(count>1){
+     prediction.textContent="—";confidence.textContent="Show one hand at a time";message.textContent="This alphabet model recognizes one hand at a time.";candidate="";stable=0;
     }else{
-     prediction.textContent="—";confidence.textContent="Show one or two hands";message.textContent="No hands detected.";candidate="";stable=0;
+     prediction.textContent="—";confidence.textContent="Show one hand";message.textContent="No hands detected.";candidate="";stable=0;
     }
    }catch(e){latestResult=null;message.textContent="Hand tracking error: "+e.message}
   }
