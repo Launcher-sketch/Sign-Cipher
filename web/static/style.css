@@ -15,17 +15,17 @@
 }
 html[data-theme="dark"]{
   color-scheme:dark;
-  --bg:#121915;
-  --surface:#1C2620;
-  --surface-muted:#243029;
-  --text:#EEF3EF;
-  --muted:#B5C0B8;
-  --line:#38463D;
-  --accent:#91BDA0;
-  --accent-hover:#A6CBB2;
-  --accent-soft:#27392E;
-  --highlight:#D8AD6C;
-  --shadow:0 10px 28px rgba(0,0,0,.18);
+  --bg:#090A0F;
+  --surface:#12141D;
+  --surface-muted:#1A1C28;
+  --text:#F4F3FA;
+  --muted:#A4A4B5;
+  --line:#292B3A;
+  --accent:#927BFF;
+  --accent-hover:#A997FF;
+  --accent-soft:#25203D;
+  --highlight:#B5A6FF;
+  --shadow:0 12px 34px rgba(0,0,0,.42);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -340,3 +340,18 @@ html[data-theme="dark"] .transition-title span{color:#a493ff}
 @keyframes transition-progress{0%{transform:translateX(-130%)}100%{transform:translateX(280%)}}
 @keyframes transition-glow{from{transform:scale(.82);opacity:.55}to{transform:scale(1.12);opacity:1}}
 @media(prefers-reduced-motion:reduce){.page-transition,.transition-content{transition:none;animation:none;opacity:1;transform:none}.transition-logo,.transition-ring,.transition-progress i,.transition-glow{animation:none}}
+
+
+/* True dark theme: neutral near-black surfaces with violet Sign Cipher accents */
+html[data-theme="dark"] body{background:#090A0F;color:#F4F3FA}
+html[data-theme="dark"] .site-header,
+html[data-theme="dark"] .site-footer{border-color:#292B3A}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .feature-card,
+html[data-theme="dark"] .tool-card{background:#12141D;border-color:#292B3A}
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select{background:#12141D;color:#F4F3FA;border-color:#343548}
+html[data-theme="dark"] .page-transition{background:rgba(7,8,13,.82)}
+html[data-theme="dark"] .brand-intro{background:radial-gradient(ellipse at 50% 44%,#211b38 0%,#101018 48%,#07080D 100%);color:#F4F3FA}
