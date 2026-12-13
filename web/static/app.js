@@ -80,8 +80,33 @@ if(speechButton&&speechMessage){
 // Camera and experimental nearest-sample matching.
 const video=$("cameraVideo"),start=$("startCamera"),stop=$("stopCamera");
 if(video&&start&&stop){
- const placeholder=$("cameraPlaceholder"),message=$("cameraMessage"),state=$("cameraState"),prediction=$("currentPrediction"),confidence=$("predictionConfidence"),recognized=$("recognizedText"),outputCount=$("outputCount");
+ const placeholder=$("cameraPlaceholder"),message=$("cameraMessage"),state=$("cameraState"),prediction=$("currentPrediction"),confidence=$("predictionConfidence"),recognized=$("recognizedText"),outputCount=$("outputCount"),overlay=$("landmarkOverlay"),showMarkers=$("showMarkers");
+ const handConnections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+ let latestResult=null;
  let stream=null,landmarker=null,raf=null,lastTime=-1,lastInfer=0,candidate="",stable=0,lastAdded=0,sentence="",busy=false;
+ function drawMarkers(result){
+  if(!overlay)return;
+  const rect=overlay.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  if(!rect.width||!rect.height)return;
+  const pixelWidth=Math.round(rect.width*dpr),pixelHeight=Math.round(rect.height*dpr);
+  if(overlay.width!==pixelWidth||overlay.height!==pixelHeight){overlay.width=pixelWidth;overlay.height=pixelHeight}
+  const ctx=overlay.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);
+  if(!showMarkers?.checked||!result?.landmarks?.length)return;
+  const sourceWidth=video.videoWidth||rect.width,sourceHeight=video.videoHeight||rect.height;
+  const scale=Math.max(rect.width/sourceWidth,rect.height/sourceHeight),imageWidth=sourceWidth*scale,imageHeight=sourceHeight*scale;
+  const offsetX=(rect.width-imageWidth)/2,offsetY=(rect.height-imageHeight)/2;
+  const point=p=>({x:rect.width-(offsetX+p.x*imageWidth),y:offsetY+p.y*imageHeight});
+  ctx.lineWidth=Math.max(1.6,rect.width/260);ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#7de3e4";ctx.shadowColor="#7de3e4";ctx.shadowBlur=6;
+  result.landmarks.forEach(hand=>{
+   const pts=hand.map(point);
+   ctx.beginPath();
+   handConnections.forEach(([a,b])=>{if(pts[a]&&pts[b]){ctx.moveTo(pts[a].x,pts[a].y);ctx.lineTo(pts[b].x,pts[b].y)}});
+   ctx.stroke();ctx.shadowBlur=4;
+   pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,i===4||i===8||i===12||i===16||i===20?4:3,0,Math.PI*2);ctx.fillStyle="#f4f6fb";ctx.fill();ctx.strokeStyle="#087f98";ctx.lineWidth=1.5;ctx.stroke()});
+   ctx.strokeStyle="#7de3e4";ctx.shadowBlur=6;
+  });
+ }
+ showMarkers?.addEventListener("change",()=>drawMarkers(latestResult));
  function updateOutput(){if(recognized)recognized.textContent=sentence||"Your recognized letters will appear here.";if(outputCount)outputCount.textContent=sentence.length+" letters"}
  function normalize(points){
   const p=points.map(v=>[1-v.x,v.y,v.z]),origin=p[0],m=p.map(v=>[v[0]-origin[0],v[1]-origin[1],v[2]-origin[2]]);
@@ -115,7 +140,7 @@ if(video&&start&&stop){
   if(!stream||!landmarker)return;
   if(video.readyState>=2&&video.currentTime!==lastTime&&performance.now()-lastInfer>220&&!busy){
    lastTime=video.currentTime;lastInfer=performance.now();
-   const result=landmarker.detectForVideo(video,lastInfer),count=result.landmarks?.length||0;
+   const result=landmarker.detectForVideo(video,lastInfer),count=result.landmarks?.length||0;latestResult=result;drawMarkers(result);
    if(count){
     message.textContent=count+" hand(s) detected. Hold a trained alphabet sign steadily.";
     busy=true;
@@ -150,7 +175,7 @@ if(video&&start&&stop){
   }
  }
  function stopCamera(){
-  if(raf)cancelAnimationFrame(raf);raf=null;
+  if(raf)cancelAnimationFrame(raf);raf=null;latestResult=null;drawMarkers(null);
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;placeholder.hidden=false;
   if(state){state.textContent="CAMERA OFF";state.classList.remove("active")}
   start.disabled=false;stop.disabled=true;message.textContent="Camera stopped.";prediction.textContent="—";confidence.textContent="Waiting for a hand";candidate="";stable=0;
