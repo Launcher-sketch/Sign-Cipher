@@ -8,7 +8,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 VENDOR = ROOT / "web" / "static" / "vendor" / "mediapipe"
 WASM_DIR = VENDOR / "wasm"
-PACKAGE_URL = "https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.22.tgz"
+PACKAGE_URL = "https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.22-rc.20250304.tgz"
 MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
 HEADERS = {"User-Agent": "SignCipher/1.0"}
 _DOWNLOAD_LOCK = threading.Lock()
@@ -16,8 +16,11 @@ _DOWNLOAD_LOCK = threading.Lock()
 
 def fetch(url: str) -> bytes:
     request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=120) as response:
-        data = response.read()
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            data = response.read()
+    except Exception as exc:
+        raise RuntimeError(f"Download failed from {url}: {exc}") from exc
     if not data:
         raise RuntimeError(f"Downloaded an empty file from {url}")
     return data
