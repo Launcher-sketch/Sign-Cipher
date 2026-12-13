@@ -234,7 +234,7 @@ if(video&&start&&stop){
   start.disabled=true;message.textContent="Requesting camera permission…";
   try{
    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera requires HTTPS and a supported browser.");
-   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:960},height:{ideal:720}},audio:false});
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:960},height:{ideal:720}},audio:false});
    video.srcObject=stream;await video.play();placeholder.hidden=true;
    if(state){state.textContent="CAMERA ON";state.classList.add("active")}
    stop.disabled=false;message.textContent="Camera connected. Preparing hand tracking…";
