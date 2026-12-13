@@ -13,7 +13,7 @@ function applySiteTheme(theme,persist=false){
   if(icon)icon.textContent=active==="dark"?"☼":"☾";
  }
  const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=active==="dark"?"#080b13":"#f5f7fc";
+ if(meta)meta.content=active==="dark"?"#121915":"#F5F7F4";
  if(persist){try{localStorage.setItem("signcipher-theme",active)}catch(_){}}
 }
 let initialTheme="light";
