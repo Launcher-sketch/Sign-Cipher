@@ -85,7 +85,7 @@ const video=$("cameraVideo"),start=$("startCamera"),stop=$("stopCamera");
 if(video&&start&&stop){
  const placeholder=$("cameraPlaceholder"),message=$("cameraMessage"),state=$("cameraState"),prediction=$("currentPrediction"),confidence=$("predictionConfidence"),recognized=$("recognizedText"),outputCount=$("outputCount"),overlay=$("landmarkOverlay"),showMarkers=$("showMarkers"),alphabetModeButton=$("alphabetMode"),commonSignsModeButton=$("commonSignsMode"),modeDescription=$("modeDescription"),supportedSigns=$("supportedSigns");
  const handConnections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
- let latestResult=null,smoothedHands=new Map(),lastDrawAt=0,mirrorPreview=true,predictionHistory=[];
+ let latestResult=null,smoothedHands=new Map(),lastDrawAt=0,mirrorPreview=true,predictionHistory=[],featureHistory=[];
  let stream=null,landmarker=null,raf=null,lastTime=-1,lastInfer=0,lastPrediction=0,candidate="",stable=0,lastAdded=0,sentence="",predictionBusy=false,recognitionMode=document.body?.dataset?.recognitionMode==="words"?"words":"alphabet",wordSentence="",wordSequence=[],lastWordPrediction=0,wordPredictionBusy=false,wordCandidate="",wordStable=0,wordUncertainCount=0,wordLatched=false;
  function drawMarkers(result){
   if(!overlay)return;
@@ -191,7 +191,14 @@ if(video&&start&&stop){
   if(predictionBusy||requestedAt-lastPrediction<110)return;
   predictionBusy=true;lastPrediction=requestedAt;
   try{
-   const response=await fetch("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({features:features(result)})});
+   // Average a short window of normalized landmarks to suppress single-frame jitter.
+   const currentFeatures=features(result);
+   featureHistory.push(currentFeatures);
+   if(featureHistory.length>5)featureHistory.shift();
+   const averagedFeatures=currentFeatures.map((_,index)=>
+    featureHistory.reduce((sum,frame)=>sum+frame[index],0)/featureHistory.length
+   );
+   const response=await fetch("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({features:averagedFeatures})});
    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Recognition service error");
    if(!stream||recognitionMode!=="alphabet"||performance.now()-requestedAt>1000||!latestResult?.landmarks?.length)return;
    const label=data.label||"UNKNOWN";
@@ -236,7 +243,7 @@ if(video&&start&&stop){
       }
      }
     }else if(count>1){
-     prediction.textContent="—";confidence.textContent="Show one hand at a time";message.textContent="Common signs and letters are recognized one hand at a time.";candidate="";stable=0;predictionHistory=[];wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;
+     prediction.textContent="—";confidence.textContent="Show one hand at a time";message.textContent="Common signs and letters are recognized one hand at a time.";candidate="";stable=0;predictionHistory=[];featureHistory=[];wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;
     }else{
      prediction.textContent="—";confidence.textContent="Show one hand";message.textContent="No hands detected.";candidate="";stable=0;predictionHistory=[];wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;
     }
@@ -290,14 +297,14 @@ if(video&&start&&stop){
   }
  }
  function stopCamera(){
-  if(raf)cancelAnimationFrame(raf);raf=null;latestResult=null;wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;predictionHistory=[];drawMarkers(null);
+  if(raf)cancelAnimationFrame(raf);raf=null;latestResult=null;wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;predictionHistory=[];featureHistory=[];drawMarkers(null);
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.classList.remove("is-mirrored");placeholder.hidden=false;
   if(state){state.textContent="CAMERA OFF";state.classList.remove("active")}
   start.disabled=false;stop.disabled=true;message.textContent="Camera stopped.";prediction.textContent="—";confidence.textContent="Waiting for a hand";candidate="";stable=0;
  }
  function setRecognitionMode(mode){
   recognitionMode=mode==="words"?"words":"alphabet";
-  wordSequence=[];lastWordPrediction=0;wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;candidate="";stable=0;predictionHistory=[];
+  wordSequence=[];featureHistory=[];lastWordPrediction=0;wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;candidate="";stable=0;predictionHistory=[];
   const words=recognitionMode==="words";
   alphabetModeButton?.setAttribute("aria-pressed",String(!words));
   commonSignsModeButton?.setAttribute("aria-pressed",String(words));
