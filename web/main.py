@@ -31,13 +31,15 @@ class WordPredictionRequest(BaseModel):
 @lru_cache(maxsize=1)
 def load_alphabet_dataset():
     if not DATA_FILE.is_file():
-        return np.empty((0, 126), dtype=np.float32), np.empty((0,), dtype=str)
+        return np.empty((0, 63), dtype=np.float32), np.empty((0,), dtype=str)
     try:
         with np.load(DATA_FILE, allow_pickle=True) as data:
             X = np.asarray(data["X"], dtype=np.float32)
             y = np.asarray(data["y"]).astype(str)
         if X.ndim != 2 or X.shape[1] != 63 or len(X) != len(y):
             raise ValueError("Unexpected alphabet dataset format")
+        if not np.isfinite(X).all() or any(not str(label).strip() for label in y):
+            raise ValueError("Alphabet dataset contains invalid features or empty labels")
         return X, y
     except Exception as exc:
         raise RuntimeError(f"Could not load the alphabet dataset: {exc}") from exc
@@ -53,6 +55,8 @@ def load_word_dataset():
             y = np.asarray(data["y"]).astype(str)
         if X.ndim != 3 or X.shape[1:] != (WORD_SEQUENCE_LENGTH, WORD_FEATURES) or len(X) != len(y):
             raise ValueError("Unexpected common-sign dataset format")
+        if not np.isfinite(X).all() or any(not str(label).strip() for label in y):
+            raise ValueError("Common-sign dataset contains invalid features or empty labels")
         return X, y
     except Exception as exc:
         raise RuntimeError(f"Could not load the common-sign dataset: {exc}") from exc
@@ -90,23 +94,42 @@ async def about_page():
 
 @app.get("/api/health")
 async def health():
+    alphabet_error = None
+    common_sign_error = None
     try:
-        X, _ = load_alphabet_dataset()
-        ready, samples = len(X) > 0, len(X)
-    except RuntimeError:
-        ready, samples = False, 0
+        X, y = load_alphabet_dataset()
+        alphabet_samples = len(X)
+        alphabet_labels = sorted({str(label) for label in y if str(label).strip()})
+        alphabet_ready = alphabet_samples > 0 and bool(alphabet_labels)
+    except RuntimeError as exc:
+        alphabet_ready, alphabet_samples, alphabet_labels = False, 0, []
+        alphabet_error = str(exc)
+
     try:
-        word_X, _ = load_word_dataset()
-        word_ready, word_samples = len(word_X) > 0, len(word_X)
-    except RuntimeError:
-        word_ready, word_samples = False, 0
+        word_X, word_y = load_word_dataset()
+        common_sign_samples = len(word_X)
+        common_sign_labels = sorted({str(label) for label in word_y if str(label).strip()})
+        common_sign_ready = common_sign_samples > 0 and bool(common_sign_labels)
+    except RuntimeError as exc:
+        common_sign_ready, common_sign_samples, common_sign_labels = False, 0, []
+        common_sign_error = str(exc)
+
+    ready = alphabet_ready and common_sign_ready
     return {
-        "status": "ok",
+        "status": "ok" if ready else "degraded",
+        "ready": ready,
+        "service_available": True,
         "service": "Sign Cipher API",
-        "recognition_ready": ready,
-        "samples": samples,
-        "common_signs_ready": word_ready,
-        "common_sign_samples": word_samples
+        "recognition_ready": alphabet_ready,
+        "samples": alphabet_samples,
+        "alphabet_labels": alphabet_labels,
+        "common_signs_ready": common_sign_ready,
+        "common_sign_samples": common_sign_samples,
+        "common_sign_labels": common_sign_labels,
+        "errors": {
+            "alphabet": alphabet_error,
+            "common_signs": common_sign_error
+        }
     }
 
 
