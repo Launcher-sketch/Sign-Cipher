@@ -68,6 +68,11 @@ async def camera_page():
     return FileResponse(STATIC_DIR / "camera.html")
 
 
+@app.get("/common-signs", include_in_schema=False)
+async def common_signs_page():
+    return FileResponse(STATIC_DIR / "common-signs.html")
+
+
 @app.get("/text", include_in_schema=False)
 async def text_page():
     return FileResponse(STATIC_DIR / "text.html")

@@ -83,7 +83,7 @@ if(video&&start&&stop){
  const placeholder=$("cameraPlaceholder"),message=$("cameraMessage"),state=$("cameraState"),prediction=$("currentPrediction"),confidence=$("predictionConfidence"),recognized=$("recognizedText"),outputCount=$("outputCount"),overlay=$("landmarkOverlay"),showMarkers=$("showMarkers"),alphabetModeButton=$("alphabetMode"),commonSignsModeButton=$("commonSignsMode"),modeDescription=$("modeDescription"),supportedSigns=$("supportedSigns");
  const handConnections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
  let latestResult=null,smoothedHands=new Map(),lastDrawAt=0;
- let stream=null,landmarker=null,raf=null,lastTime=-1,lastInfer=0,lastPrediction=0,candidate="",stable=0,lastAdded=0,sentence="",predictionBusy=false,recognitionMode="alphabet",wordSentence="",wordSequence=[],lastWordPrediction=0,wordPredictionBusy=false,wordCandidate="",wordStable=0,wordUncertainCount=0,wordLatched=false;
+ let stream=null,landmarker=null,raf=null,lastTime=-1,lastInfer=0,lastPrediction=0,candidate="",stable=0,lastAdded=0,sentence="",predictionBusy=false,recognitionMode=document.body?.dataset?.recognitionMode==="words"?"words":"alphabet",wordSentence="",wordSequence=[],lastWordPrediction=0,wordPredictionBusy=false,wordCandidate="",wordStable=0,wordUncertainCount=0,wordLatched=false;
  function drawMarkers(result){
   if(!overlay)return;
   const rect=overlay.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
