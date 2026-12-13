@@ -219,3 +219,17 @@ async def alphabet_sign(letter: str):
     if not image_path.is_file():
         raise HTTPException(status_code=404, detail="Sign image not found")
     return FileResponse(image_path, media_type="image/jpeg", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Expires": "0"})
+
+
+@app.post("/api/mediapipe-assets")
+def prepare_mediapipe_assets():
+    """Prepare local MediaPipe files before the browser imports the runtime."""
+    try:
+        from web.vendor_mediapipe import ensure_assets
+        ensure_assets()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Could not prepare the hand-tracking engine on the server: {exc}"
+        ) from exc
+    return {"status": "ready"}
