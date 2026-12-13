@@ -53,7 +53,7 @@ async def text_page():
 
 @app.get("/learn", include_in_schema=False)
 async def learn_page():
-    return FileResponse(STATIC_DIR / "learn.html")
+    return FileResponse(STATIC_DIR / "learn.html", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Expires": "0"})
 
 
 @app.get("/about", include_in_schema=False)
@@ -141,4 +141,4 @@ async def alphabet_sign(letter: str):
     image_path = ROOT / f"{letter.upper()}.jpg"
     if not image_path.is_file():
         raise HTTPException(status_code=404, detail="Sign image not found")
-    return FileResponse(image_path, media_type="image/jpeg")
+    return FileResponse(image_path, media_type="image/jpeg", headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0", "Pragma": "no-cache", "Expires": "0"})
