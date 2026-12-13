@@ -17,7 +17,10 @@ function applySiteTheme(theme,persist=false){
  if(persist){try{localStorage.setItem("signcipher-theme",active)}catch(_){}}
 }
 let initialTheme="light";
-try{if(localStorage.getItem("signcipher-theme")==="light")initialTheme="light"}catch(_){}
+try{
+ const savedTheme=localStorage.getItem("signcipher-theme");
+ if(savedTheme==="dark"||savedTheme==="light")initialTheme=savedTheme;
+}catch(_){}
 applySiteTheme(initialTheme);
 themeToggle?.addEventListener("click",()=>applySiteTheme(document.documentElement.dataset.theme==="light"?"dark":"light",true));
 
