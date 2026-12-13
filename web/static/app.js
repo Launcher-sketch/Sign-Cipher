@@ -80,10 +80,10 @@ if(speechButton&&speechMessage){
 // Camera and experimental nearest-sample matching.
 const video=$("cameraVideo"),start=$("startCamera"),stop=$("stopCamera");
 if(video&&start&&stop){
- const placeholder=$("cameraPlaceholder"),message=$("cameraMessage"),state=$("cameraState"),prediction=$("currentPrediction"),confidence=$("predictionConfidence"),recognized=$("recognizedText"),outputCount=$("outputCount"),overlay=$("landmarkOverlay"),showMarkers=$("showMarkers");
+ const placeholder=$("cameraPlaceholder"),message=$("cameraMessage"),state=$("cameraState"),prediction=$("currentPrediction"),confidence=$("predictionConfidence"),recognized=$("recognizedText"),outputCount=$("outputCount"),overlay=$("landmarkOverlay"),showMarkers=$("showMarkers"),alphabetModeButton=$("alphabetMode"),commonSignsModeButton=$("commonSignsMode"),modeDescription=$("modeDescription"),supportedSigns=$("supportedSigns");
  const handConnections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
  let latestResult=null,smoothedHands=new Map(),lastDrawAt=0;
- let stream=null,landmarker=null,raf=null,lastTime=-1,lastInfer=0,lastPrediction=0,candidate="",stable=0,lastAdded=0,sentence="",predictionBusy=false;
+ let stream=null,landmarker=null,raf=null,lastTime=-1,lastInfer=0,lastPrediction=0,candidate="",stable=0,lastAdded=0,sentence="",predictionBusy=false,recognitionMode="alphabet",wordSentence="",wordSequence=[],lastWordPrediction=0,wordPredictionBusy=false,wordCandidate="",wordStable=0,wordUncertainCount=0,wordLatched=false;
  function drawMarkers(result){
   if(!overlay)return;
   const rect=overlay.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
@@ -116,7 +116,14 @@ if(video&&start&&stop){
   smoothedHands=currentHands;
  }
  showMarkers?.addEventListener("change",()=>drawMarkers(latestResult));
- function updateOutput(){if(recognized)recognized.textContent=sentence||"Your recognized letters will appear here.";if(outputCount)outputCount.textContent=sentence.length+" letters"}
+ function updateOutput(){
+  const activeOutput=recognitionMode==="words"?wordSentence:sentence;
+  if(recognized)recognized.textContent=activeOutput||(recognitionMode==="words"?"Recognized signs will appear here.":"Your recognized letters will appear here.");
+  if(outputCount){
+   const count=recognitionMode==="words"?(wordSentence?wordSentence.split(" · ").length:0):sentence.length;
+   outputCount.textContent=count+(recognitionMode==="words"?" signs":" letters");
+  }
+ }
  function normalize(points){
   const p=points.map(v=>[1-v.x,v.y,v.z]),origin=p[0],m=p.map(v=>[v[0]-origin[0],v[1]-origin[1],v[2]-origin[2]]);
   const scale=Math.max(...m.map(v=>Math.max(Math.abs(v[0]),Math.abs(v[1]))));
@@ -145,13 +152,41 @@ if(video&&start&&stop){
   }
   throw new Error("Could not load hand tracking. Check your internet connection. "+(err?.message||""));
  }
+ async function requestWordPrediction(sequence,requestedAt){
+  if(wordPredictionBusy||requestedAt-lastWordPrediction<350||sequence.length!==30)return;
+  wordPredictionBusy=true;lastWordPrediction=requestedAt;
+  const submitted=sequence.map(frame=>frame.slice());
+  try{
+   const response=await fetch("/api/predict-common-sign",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sequence:submitted})});
+   const data=await response.json();if(!response.ok)throw new Error(data.detail||"Common-sign service error");
+   if(!stream||recognitionMode!=="words"||performance.now()-requestedAt>1200||!latestResult?.landmarks?.length)return;
+   const label=data.label||"UNCERTAIN";
+   if(label==="UNCERTAIN"){
+    prediction.textContent="No close match";
+    confidence.textContent="Try the trained sign again";
+    wordUncertainCount++;
+    if(wordUncertainCount>=2){wordLatched=false;wordCandidate="";wordStable=0}
+    return;
+   }
+   wordUncertainCount=0;
+   const display=label.toLowerCase().split(" ").map(part=>part?part[0].toUpperCase()+part.slice(1):"").join(" ");
+   prediction.textContent=display;
+   confidence.textContent="Motion match: "+Math.round((data.confidence||0)*100)+"% · "+data.samples+" samples";
+   if(label===wordCandidate)wordStable++;else{wordCandidate=label;wordStable=1}
+   if(wordStable>=2&&!wordLatched){
+    wordSentence+=wordSentence?" · "+display:display;
+    wordLatched=true;updateOutput();
+   }
+  }catch(e){if(stream&&recognitionMode==="words")message.textContent=e.message}
+  finally{wordPredictionBusy=false}
+ }
  async function requestPrediction(result,requestedAt){
   if(predictionBusy||requestedAt-lastPrediction<250)return;
   predictionBusy=true;lastPrediction=requestedAt;
   try{
    const response=await fetch("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({features:features(result)})});
    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Recognition service error");
-   if(!stream||performance.now()-requestedAt>1000||!latestResult?.landmarks?.length)return;
+   if(!stream||recognitionMode!=="alphabet"||performance.now()-requestedAt>1000||!latestResult?.landmarks?.length)return;
    const label=data.label||"UNKNOWN";prediction.textContent=label;
    confidence.textContent=data.confidence!=null?"Match confidence: "+Math.round(data.confidence*100)+"% · "+data.samples+" samples":"No confident match";
    if(label==="UNKNOWN")message.textContent="No close trained match. Try another sign.";
@@ -163,18 +198,32 @@ if(video&&start&&stop){
  function frame(){
   if(!stream||!landmarker)return;
   const now=performance.now();
-  if(video.readyState>=2&&video.currentTime!==lastTime&&now-lastInfer>=70){
+  const detectInterval=recognitionMode==="words"?33:70;
+  if(video.readyState>=2&&video.currentTime!==lastTime&&now-lastInfer>=detectInterval){
    lastTime=video.currentTime;lastInfer=now;
    try{
     const result=landmarker.detectForVideo(video,now),count=result.landmarks?.length||0;
     latestResult=result;
     if(count===1){
-     message.textContent="One hand detected. Hold a trained alphabet sign steadily.";
-     void requestPrediction(result,now);
+     if(recognitionMode==="alphabet"){
+      message.textContent="One hand detected. Hold a trained alphabet sign steadily.";
+      void requestPrediction(result,now);
+     }else{
+      wordSequence.push(normalize(result.landmarks[0]));
+      if(wordSequence.length>30)wordSequence.shift();
+      if(wordSequence.length<30){
+       prediction.textContent="Collecting sign motion";
+       confidence.textContent="Frame "+wordSequence.length+" of 30";
+       message.textContent="Perform one trained common sign with one hand.";
+      }else{
+       message.textContent="Checking the sign movement…";
+       void requestWordPrediction(wordSequence,now);
+      }
+     }
     }else if(count>1){
-     prediction.textContent="—";confidence.textContent="Show one hand at a time";message.textContent="This alphabet model recognizes one hand at a time.";candidate="";stable=0;
+     prediction.textContent="—";confidence.textContent="Show one hand at a time";message.textContent="Common signs and letters are recognized one hand at a time.";candidate="";stable=0;wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;
     }else{
-     prediction.textContent="—";confidence.textContent="Show one hand";message.textContent="No hands detected.";candidate="";stable=0;
+     prediction.textContent="—";confidence.textContent="Show one hand";message.textContent="No hands detected.";candidate="";stable=0;wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;
     }
    }catch(e){latestResult=null;message.textContent="Hand tracking error: "+e.message}
   }
@@ -189,7 +238,7 @@ if(video&&start&&stop){
    video.srcObject=stream;await video.play();placeholder.hidden=true;
    if(state){state.textContent="CAMERA ON";state.classList.add("active")}
    stop.disabled=false;message.textContent="Camera connected. Preparing hand tracking…";
-   await loadModel();message.textContent="Camera running. Hold a trained alphabet sign in view.";raf=requestAnimationFrame(frame);
+   await loadModel();message.textContent=recognitionMode==="words"?"Camera running. Perform a trained common sign.":"Camera running. Hold a trained alphabet sign in view.";raf=requestAnimationFrame(frame);
   }catch(e){
    message.textContent=e.name==="NotAllowedError"?"Camera permission blocked. Allow camera access in your browser's site settings.":e.message;
    if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;placeholder.hidden=false;
@@ -198,16 +247,31 @@ if(video&&start&&stop){
   }
  }
  function stopCamera(){
-  if(raf)cancelAnimationFrame(raf);raf=null;latestResult=null;drawMarkers(null);
+  if(raf)cancelAnimationFrame(raf);raf=null;latestResult=null;wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;drawMarkers(null);
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;placeholder.hidden=false;
   if(state){state.textContent="CAMERA OFF";state.classList.remove("active")}
   start.disabled=false;stop.disabled=true;message.textContent="Camera stopped.";prediction.textContent="—";confidence.textContent="Waiting for a hand";candidate="";stable=0;
  }
+ function setRecognitionMode(mode){
+  recognitionMode=mode==="words"?"words":"alphabet";
+  wordSequence=[];lastWordPrediction=0;wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;candidate="";stable=0;
+  const words=recognitionMode==="words";
+  alphabetModeButton?.setAttribute("aria-pressed",String(!words));
+  commonSignsModeButton?.setAttribute("aria-pressed",String(words));
+  if(modeDescription)modeDescription.textContent=words?"Perform one trained common sign with one hand. Hold or repeat the movement for a moment.":"Hold one hand steady to recognize a letter.";
+  if(supportedSigns)supportedSigns.hidden=!words;
+  prediction.textContent="—";confidence.textContent=words?"Collecting sign motion":"Show one hand";
+  updateOutput();
+  if(stream)message.textContent=words?"Common-sign mode selected. Perform one trained sign.":"Alphabet mode selected. Hold one letter steady.";
+ }
+ alphabetModeButton?.addEventListener("click",()=>setRecognitionMode("alphabet"));
+ commonSignsModeButton?.addEventListener("click",()=>setRecognitionMode("words"));
  start.addEventListener("click",startCamera);stop.addEventListener("click",stopCamera);
- $("clearRecognized")?.addEventListener("click",()=>{sentence="";updateOutput();message.textContent="Recognized text cleared."});
+ $("clearRecognized")?.addEventListener("click",()=>{sentence="";wordSentence="";updateOutput();message.textContent="Recognized text cleared."});
  $("copyRecognized")?.addEventListener("click",async()=>{
-  if(!sentence){message.textContent="There is no recognized text to copy yet.";return}
-  try{await navigator.clipboard.writeText(sentence);message.textContent="Recognized text copied."}
+  const activeOutput=recognitionMode==="words"?wordSentence:sentence;
+  if(!activeOutput){message.textContent="There is no recognized text to copy yet.";return}
+  try{await navigator.clipboard.writeText(activeOutput);message.textContent="Recognized text copied."}
   catch(_){message.textContent="Clipboard access is unavailable in this browser."}
  });
  window.addEventListener("pagehide",stopCamera);

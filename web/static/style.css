@@ -152,3 +152,11 @@ html[data-theme="light"] .about-card.limitations{background:rgba(224,153,48,.08)
 .camera-stage #landmarkOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .marker-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;color:var(--muted);font-size:10px;cursor:pointer}
 .marker-toggle input{width:15px;height:15px;margin:0;accent-color:var(--cyan)}
+
+/* Camera recognition mode choices */
+.recognition-mode{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 8px}
+.recognition-mode .mode-button{flex:1 1 140px}
+.recognition-mode .mode-button[aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan);background:rgba(125,227,228,.1)}
+.mode-description,.supported-signs{font-size:10px;line-height:1.7;color:var(--muted);margin:0 0 10px}
+.supported-signs{padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.supported-signs[hidden]{display:none}
