@@ -281,3 +281,21 @@ html[data-theme="dark"] .practice-feedback.is-wrong{color:#F0B4A8}
 .brand-logo{display:block;width:38px;height:38px;object-fit:contain}
 .footer-brand .brand-logo{width:32px;height:32px}
 @media(max-width:560px){.brand-logo{width:34px;height:34px}}
+
+
+/* One-time homepage brand assembly intro */
+.brand-intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#F8F8FB;color:#15151D;opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
+html[data-theme="dark"] .brand-intro{background:#101116;color:#F7F7FA}
+.brand-intro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.intro-lockup{display:flex;flex-direction:column;align-items:center;gap:17px}
+.intro-mark{width:clamp(92px,18vw,132px);height:auto;overflow:visible}
+.intro-tile{transform-origin:center;animation:intro-tile-in .62s cubic-bezier(.2,.8,.2,1) both}
+.intro-hand{transform-origin:center;animation:intro-hand-in .72s cubic-bezier(.18,.85,.25,1) .28s both}
+.intro-accent{transform-origin:center;animation:intro-accent-in .48s cubic-bezier(.2,.8,.2,1) .7s both}
+.intro-wordmark{font-size:clamp(27px,5vw,36px);font-weight:760;letter-spacing:-.055em;opacity:0;transform:translateY(12px);animation:intro-word-in .55s ease-out 1.05s forwards}
+.intro-wordmark span{color:#5735ef}
+@keyframes intro-tile-in{from{opacity:0;transform:translateX(-90px) rotate(-18deg) scale(.72)}to{opacity:1;transform:translateX(0) rotate(0) scale(1)}}
+@keyframes intro-hand-in{from{opacity:0;transform:translateX(75px) scale(.78)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes intro-accent-in{from{opacity:0;transform:translateY(24px) scale(.7)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes intro-word-in{to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.intro-tile,.intro-hand,.intro-accent,.intro-wordmark{animation:none;opacity:1;transform:none}.brand-intro{transition:none}}
