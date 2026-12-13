@@ -144,16 +144,25 @@ if(video&&start&&stop){
  async function loadModel(){
   if(landmarker)return landmarker;
   message.textContent="Loading hand-tracking model…";
-  const bases=["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22","https://unpkg.com/@mediapipe/tasks-vision@0.10.22"];let err;
-  for(const base of bases){
+  // Use independent module and WASM hosts. Some mobile networks block Unpkg,
+  // while others block jsDelivr; esm.sh provides a third module route.
+  const sources=[
+   {module:"https://esm.sh/@mediapipe/tasks-vision@0.10.22?bundle",wasm:"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"},
+   {module:"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs",wasm:"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"},
+   {module:"https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs",wasm:"https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"},
+   {module:"https://gcore.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs",wasm:"https://gcore.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"}
+  ];
+  let errors=[];
+  for(const source of sources){
    try{
-    const vision=await import(base+"/vision_bundle.mjs");
-    const files=await vision.FilesetResolver.forVisionTasks(base+"/wasm");
+    message.textContent="Connecting to hand-tracking service…";
+    const vision=await import(source.module);
+    const files=await vision.FilesetResolver.forVisionTasks(source.wasm);
     landmarker=await vision.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"},runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.55});
     return landmarker;
-   }catch(e){err=e}
+   }catch(e){errors.push((new URL(source.module)).hostname+": "+(e?.message||String(e)))}
   }
-  throw new Error("Could not load hand tracking. Check your internet connection. "+(err?.message||""));
+  throw new Error("Hand tracking could not be downloaded from the available providers. Check your connection or try another network. "+errors.join(" | "));
  }
  async function requestWordPrediction(sequence,requestedAt){
   if(wordPredictionBusy||requestedAt-lastWordPrediction<350||sequence.length!==30)return;
