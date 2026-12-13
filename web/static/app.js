@@ -326,3 +326,14 @@ if(practiceImage&&practiceOptions){
  nextPractice.addEventListener("click",()=>{loadPracticeQuestion();practiceOptions.querySelector("button")?.focus()});
  loadPracticeQuestion();
 }
+
+
+/* Homepage brand intro: show once per browser tab session. */
+(function(){
+ const intro=document.getElementById("brandIntro");
+ if(!intro)return;
+ let seen=false;
+ try{seen=sessionStorage.getItem("signcipher-intro-seen")==="1";sessionStorage.setItem("signcipher-intro-seen","1")}catch(_){}
+ if(seen||window.matchMedia("(prefers-reduced-motion: reduce)").matches){intro.remove();return}
+ window.setTimeout(()=>{intro.classList.add("is-leaving");window.setTimeout(()=>intro.remove(),500)},2450);
+})();
