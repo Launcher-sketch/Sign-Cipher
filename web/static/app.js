@@ -1,6 +1,27 @@
 const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const $=id=>document.getElementById(id);
 
+const themeToggle=$("themeToggle");
+function applySiteTheme(theme,persist=false){
+ const active=theme==="light"?"light":"dark",next=active==="dark"?"light":"dark";
+ document.documentElement.dataset.theme=active;
+ if(themeToggle){
+  themeToggle.setAttribute("aria-label","Switch to "+next+" mode");
+  themeToggle.title="Switch to "+next+" mode";
+  const label=themeToggle.querySelector(".theme-toggle-text"),icon=themeToggle.querySelector(".theme-icon");
+  if(label)label.textContent=next==="light"?"Light":"Dark";
+  if(icon)icon.textContent=active==="dark"?"☼":"☾";
+ }
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.content=active==="dark"?"#080b13":"#f5f7fc";
+ if(persist){try{localStorage.setItem("signcipher-theme",active)}catch(_){}}
+}
+let initialTheme="dark";
+try{if(localStorage.getItem("signcipher-theme")==="light")initialTheme="light"}catch(_){}
+applySiteTheme(initialTheme);
+themeToggle?.addEventListener("click",()=>applySiteTheme(document.documentElement.dataset.theme==="light"?"dark":"light",true));
+
+
 // Alphabet guide: load the original A–Z images stored with this project.
 const picker=$("alphabetPicker"),letterImage=$("letterImage");
 if(picker&&letterImage){
