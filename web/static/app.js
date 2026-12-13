@@ -339,7 +339,7 @@ if(practiceImage&&practiceOptions){
  let seen=false;
  try{seen=sessionStorage.getItem("signcipher-intro-seen")==="1";sessionStorage.setItem("signcipher-intro-seen","1")}catch(_){}
  if(seen||window.matchMedia("(prefers-reduced-motion: reduce)").matches){intro.remove();return}
- window.setTimeout(()=>{intro.classList.add("is-leaving");window.setTimeout(()=>intro.remove(),750)},3650);
+ window.setTimeout(()=>{intro.classList.add("is-leaving");window.setTimeout(()=>intro.remove(),450)},2500);
 })();
 
 
@@ -366,8 +366,15 @@ if(practiceImage&&practiceOptions){
   }
   overlay.querySelector(".transition-message").textContent=messageFor(url);
   overlay.classList.add("is-active");
-  window.setTimeout(()=>{location.href=url},520);
+  window.setTimeout(()=>{location.href=url},300);
  }
+ // Clear transition UI when a page is restored from browser back/forward cache.
+ window.addEventListener("pageshow",()=>{
+  busy=false;
+  const activeOverlay=document.getElementById("pageTransition");
+  if(activeOverlay){activeOverlay.classList.remove("is-active");activeOverlay.remove()}
+ });
+ window.addEventListener("pagehide",()=>{busy=false});
  document.addEventListener("click",event=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   const link=event.target.closest("a[href]");
