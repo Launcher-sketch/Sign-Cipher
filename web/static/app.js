@@ -99,7 +99,7 @@ if(video&&start&&stop){
   const scale=Math.max(rect.width/sourceWidth,rect.height/sourceHeight),imageWidth=sourceWidth*scale,imageHeight=sourceHeight*scale;
   const offsetX=(rect.width-imageWidth)/2,offsetY=(rect.height-imageHeight)/2;
   const point=p=>({x:mirrorPreview?rect.width-(offsetX+p.x*imageWidth):offsetX+p.x*imageWidth,y:offsetY+p.y*imageHeight});
-  const now=performance.now(),elapsed=lastDrawAt?Math.min(80,now-lastDrawAt):16,alpha=1-Math.exp(-elapsed/55);
+  const now=performance.now(),elapsed=lastDrawAt?Math.min(80,now-lastDrawAt):16,alpha=1-Math.exp(-elapsed/18);
   lastDrawAt=now;
   const currentHands=new Map(),lineWidth=Math.max(1.8,rect.width/230);
   result.landmarks.forEach((hand,index)=>{
@@ -188,22 +188,22 @@ if(video&&start&&stop){
   finally{wordPredictionBusy=false}
  }
  async function requestPrediction(result,requestedAt){
-  if(predictionBusy||requestedAt-lastPrediction<250)return;
+  if(predictionBusy||requestedAt-lastPrediction<110)return;
   predictionBusy=true;lastPrediction=requestedAt;
   try{
    const response=await fetch("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({features:features(result)})});
    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Recognition service error");
    if(!stream||recognitionMode!=="alphabet"||performance.now()-requestedAt>1000||!latestResult?.landmarks?.length)return;
    const label=data.label||"UNKNOWN";
-   predictionHistory.push(label);if(predictionHistory.length>7)predictionHistory.shift();
+   predictionHistory.push(label);if(predictionHistory.length>5)predictionHistory.shift();
    const votes=new Map();predictionHistory.forEach(value=>votes.set(value,(votes.get(value)||0)+1));
    const [stableLabel,stableVotes]=[...votes.entries()].sort((a,b)=>b[1]-a[1])[0]||[label,0];
    prediction.textContent=stableLabel;
-   confidence.textContent=data.confidence!=null?"Match confidence: "+Math.round(data.confidence*100)+"% · "+data.samples+" samples · "+stableVotes+"/7 stable":"No confident match";
+   confidence.textContent=data.confidence!=null?"Match confidence: "+Math.round(data.confidence*100)+"% · "+data.samples+" samples · "+stableVotes+"/5 stable":"No confident match";
    if(stableLabel==="UNKNOWN"||stableLabel==="NO DATA"){
     message.textContent="No close trained match. Try another sign.";
     candidate="";stable=0;
-   }else if(predictionHistory.length>=7&&stableVotes>=5){
+   }else if(predictionHistory.length>=5&&stableVotes>=3){
     if(stableLabel===candidate)stable++;else{candidate=stableLabel;stable=1}
     if(stable>=2&&Date.now()-lastAdded>1400){sentence+=stableLabel;lastAdded=Date.now();stable=0;updateOutput()}
    }
@@ -213,7 +213,7 @@ if(video&&start&&stop){
  function frame(){
   if(!stream||!landmarker)return;
   const now=performance.now();
-  const detectInterval=recognitionMode==="words"?33:70;
+  const detectInterval=33;
   if(video.readyState>=2&&video.currentTime!==lastTime&&now-lastInfer>=detectInterval){
    lastTime=video.currentTime;lastInfer=now;
    try{
