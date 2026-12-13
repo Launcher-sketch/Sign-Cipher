@@ -143,17 +143,20 @@ if(video&&start&&stop){
  }
  async function loadModel(){
   if(landmarker)return landmarker;
-  message.textContent="Loading hand-tracking engine…";
+  message.textContent="Preparing hand-tracking engine…";
   try{
-   // Load the pinned MediaPipe runtime, WASM and model from this app's own origin.
-   // This avoids dependence on third-party CDNs that may be blocked on mobile networks.
+   // The server fetches the pinned runtime once, then serves it from this origin.
+   const prepared=await fetch("/api/mediapipe-assets",{method:"POST"});
+   const status=await prepared.json().catch(()=>({}));
+   if(!prepared.ok)throw new Error(status.detail||"The server could not prepare the hand-tracking files.");
+   message.textContent="Starting hand-tracking engine…";
    const vision=await import("/static/vendor/mediapipe/vision_bundle.mjs");
    const files=await vision.FilesetResolver.forVisionTasks("/static/vendor/mediapipe/wasm");
    landmarker=await vision.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:"/static/vendor/mediapipe/hand_landmarker.task"},runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.55});
    return landmarker;
   }catch(e){
    landmarker=null;
-   throw new Error("Could not start the locally hosted hand-tracking engine. "+(e?.message||String(e))+". Reload the page and try again.");
+   throw new Error("Could not start hand tracking. "+(e?.message||String(e))+". Please retry.");
   }
  }
  async function requestWordPrediction(sequence,requestedAt){
