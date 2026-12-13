@@ -276,3 +276,45 @@ if(video&&start&&stop){
  });
  window.addEventListener("pagehide",stopCamera);
 }
+
+ 
+// Homepage quick-practice quiz.
+const practiceImage=$("practiceImage"),practiceOptions=$("practiceOptions");
+if(practiceImage&&practiceOptions){
+ const practiceFeedback=$("practiceFeedback"),practiceStreak=$("practiceStreak"),nextPractice=$("nextPractice");
+ let answer="",lastAnswer="",streak=0,question=0,answered=false;
+ function shuffled(items){
+  const result=items.slice();
+  for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]]}
+  return result;
+ }
+ function loadPracticeQuestion(){
+  const pool=letters.filter(letter=>letter!==lastAnswer);
+  answer=pool[Math.floor(Math.random()*pool.length)];
+  lastAnswer=answer;question++;answered=false;
+  practiceImage.src="/api/signs/"+answer;
+  practiceImage.alt="Hand sign quiz question "+question+". Choose the matching letter.";
+  practiceFeedback.textContent="Pick the letter that matches the sign.";
+  nextPractice.disabled=true;
+  const options=shuffled([answer,...shuffled(letters.filter(letter=>letter!==answer)).slice(0,3)]);
+  practiceOptions.replaceChildren();
+  options.forEach(letter=>{
+   const button=document.createElement("button");button.type="button";button.className="practice-option";button.textContent=letter;
+   button.setAttribute("aria-label","Choose letter "+letter);
+   button.addEventListener("click",()=>{
+    if(answered)return;answered=true;
+    practiceOptions.querySelectorAll("button").forEach(option=>{
+     option.disabled=true;
+     if(option.textContent===answer)option.classList.add("is-correct");
+     else if(option===button)option.classList.add("is-wrong");
+    });
+    if(letter===answer){streak++;practiceFeedback.textContent="That’s right — it’s "+answer+".";practiceFeedback.classList.add("is-correct")}
+    else{streak=0;practiceFeedback.textContent="Good try — this sign is "+answer+".";practiceFeedback.classList.add("is-wrong")}
+    practiceStreak.textContent=String(streak);nextPractice.disabled=false;
+   });
+   practiceOptions.appendChild(button);
+  });
+ }
+ nextPractice.addEventListener("click",()=>{loadPracticeQuestion();practiceOptions.querySelector("button")?.focus()});
+ loadPracticeQuestion();
+}
