@@ -355,3 +355,13 @@ html[data-theme="dark"] textarea,
 html[data-theme="dark"] select{background:#12141D;color:#F4F3FA;border-color:#343548}
 html[data-theme="dark"] .page-transition{background:rgba(7,8,13,.82)}
 html[data-theme="dark"] .brand-intro{background:radial-gradient(ellipse at 50% 44%,#211b38 0%,#101018 48%,#07080D 100%);color:#F4F3FA}
+
+
+/* Clear, prominent route back to the homepage on every inner page. */
+.home-return-row{display:flex;justify-content:flex-start;margin:22px 0 0}
+.home-return-button{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 17px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:13px;font-weight:700;text-decoration:none;box-shadow:0 5px 18px rgba(20,20,35,.06);transition:transform .2s ease,border-color .2s ease,background .2s ease}
+.home-return-button:hover{transform:translateY(-2px);border-color:var(--accent);background:var(--accent-soft)}
+.home-return-button .home-return-arrow{font-size:17px;color:var(--accent)}
+.page-transition.is-returning .transition-content{animation:transition-return-in .42s cubic-bezier(.2,.85,.2,1) both}
+.page-transition.is-returning .transition-logo{animation-duration:1.15s}
+@keyframes transition-return-in{0%{opacity:0;transform:translateY(-12px) scale(.94)}100%{opacity:1;transform:translateY(0) scale(1)}}
