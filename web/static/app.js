@@ -338,3 +338,40 @@ if(practiceImage&&practiceOptions){
  if(seen||window.matchMedia("(prefers-reduced-motion: reduce)").matches){intro.remove();return}
  window.setTimeout(()=>{intro.classList.add("is-leaving");window.setTimeout(()=>intro.remove(),750)},3650);
 })();
+
+
+/* Branded soft-glass transition between internal pages */
+(function(){
+ if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ let busy=false;
+ const messages=[
+  [/camera/i,"Preparing your sign studio…"],
+  [/common-signs/i,"Getting your signs ready…"],
+  [/text/i,"Translating words into signs…"],
+  [/learn/i,"Opening your learning space…"],
+  [/about/i,"A little more about Sign Cipher…"],
+  [/.*/,"Taking you to your next space…"]
+ ];
+ function messageFor(url){const path=new URL(url,location.href).pathname;return (messages.find(([re])=>re.test(path))||messages[messages.length-1])[1]}
+ function show(url){
+  if(busy)return;busy=true;
+  let overlay=document.getElementById("pageTransition");
+  if(!overlay){
+   overlay=document.createElement("div");overlay.id="pageTransition";overlay.className="page-transition";
+   overlay.innerHTML='<div class="transition-glow"></div><div class="transition-content"><div class="transition-logo-wrap"><span class="transition-ring ring-a"></span><span class="transition-ring ring-b"></span><img class="transition-logo" src="/static/sign-cipher-mark.svg" alt="Sign Cipher"></div><div class="transition-title">Sign <span>Cipher</span></div><p class="transition-message"></p><div class="transition-progress"><i></i></div></div>';
+   document.body.appendChild(overlay);
+  }
+  overlay.querySelector(".transition-message").textContent=messageFor(url);
+  overlay.classList.add("is-active");
+  window.setTimeout(()=>{location.href=url},520);
+ }
+ document.addEventListener("click",event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const link=event.target.closest("a[href]");
+  if(!link||link.target&&link.target!=="_self"||link.hasAttribute("download"))return;
+  const url=new URL(link.href,location.href);
+  if(url.origin!==location.origin||url.href===location.href||url.pathname===location.pathname&&url.search===location.search&&url.hash)return;
+  if(url.pathname===location.pathname&&url.search===location.search)return;
+  event.preventDefault();show(url.href);
+ });
+})();
