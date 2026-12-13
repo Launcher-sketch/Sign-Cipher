@@ -13,7 +13,7 @@ function applySiteTheme(theme,persist=false){
   if(icon)icon.textContent=active==="dark"?"☼":"☾";
  }
  const meta=document.querySelector('meta[name="theme-color"]');
- if(meta)meta.content=active==="dark"?"#121915":"#F5F7F4";
+ if(meta)meta.content=active==="dark"?"#090A0F":"#F5F7F4";
  if(persist){try{localStorage.setItem("signcipher-theme",active)}catch(_){}}
 }
 let initialTheme="light";
@@ -85,7 +85,7 @@ const video=$("cameraVideo"),start=$("startCamera"),stop=$("stopCamera");
 if(video&&start&&stop){
  const placeholder=$("cameraPlaceholder"),message=$("cameraMessage"),state=$("cameraState"),prediction=$("currentPrediction"),confidence=$("predictionConfidence"),recognized=$("recognizedText"),outputCount=$("outputCount"),overlay=$("landmarkOverlay"),showMarkers=$("showMarkers"),alphabetModeButton=$("alphabetMode"),commonSignsModeButton=$("commonSignsMode"),modeDescription=$("modeDescription"),supportedSigns=$("supportedSigns");
  const handConnections=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
- let latestResult=null,smoothedHands=new Map(),lastDrawAt=0;
+ let latestResult=null,smoothedHands=new Map(),lastDrawAt=0,mirrorPreview=true,predictionHistory=[];
  let stream=null,landmarker=null,raf=null,lastTime=-1,lastInfer=0,lastPrediction=0,candidate="",stable=0,lastAdded=0,sentence="",predictionBusy=false,recognitionMode=document.body?.dataset?.recognitionMode==="words"?"words":"alphabet",wordSentence="",wordSequence=[],lastWordPrediction=0,wordPredictionBusy=false,wordCandidate="",wordStable=0,wordUncertainCount=0,wordLatched=false;
  function drawMarkers(result){
   if(!overlay)return;
@@ -98,7 +98,7 @@ if(video&&start&&stop){
   const sourceWidth=video.videoWidth||rect.width,sourceHeight=video.videoHeight||rect.height;
   const scale=Math.max(rect.width/sourceWidth,rect.height/sourceHeight),imageWidth=sourceWidth*scale,imageHeight=sourceHeight*scale;
   const offsetX=(rect.width-imageWidth)/2,offsetY=(rect.height-imageHeight)/2;
-  const point=p=>({x:rect.width-(offsetX+p.x*imageWidth),y:offsetY+p.y*imageHeight});
+  const point=p=>({x:mirrorPreview?rect.width-(offsetX+p.x*imageWidth):offsetX+p.x*imageWidth,y:offsetY+p.y*imageHeight});
   const now=performance.now(),elapsed=lastDrawAt?Math.min(80,now-lastDrawAt):16,alpha=1-Math.exp(-elapsed/55);
   lastDrawAt=now;
   const currentHands=new Map(),lineWidth=Math.max(1.8,rect.width/230);
@@ -144,7 +144,7 @@ if(video&&start&&stop){
  async function loadModel(){
   if(landmarker)return landmarker;
   message.textContent="Loading hand-tracking model…";
-  const bases=["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22","https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision","https://unpkg.com/@mediapipe/tasks-vision@0.10.22"];let err;
+  const bases=["https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22","https://unpkg.com/@mediapipe/tasks-vision@0.10.22"];let err;
   for(const base of bases){
    try{
     const vision=await import(base+"/vision_bundle.mjs");
@@ -190,11 +190,19 @@ if(video&&start&&stop){
    const response=await fetch("/api/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({features:features(result)})});
    const data=await response.json();if(!response.ok)throw new Error(data.detail||"Recognition service error");
    if(!stream||recognitionMode!=="alphabet"||performance.now()-requestedAt>1000||!latestResult?.landmarks?.length)return;
-   const label=data.label||"UNKNOWN";prediction.textContent=label;
-   confidence.textContent=data.confidence!=null?"Match confidence: "+Math.round(data.confidence*100)+"% · "+data.samples+" samples":"No confident match";
-   if(label==="UNKNOWN")message.textContent="No close trained match. Try another sign.";
-   if(label!=="UNKNOWN"&&label!=="NO DATA"&&label===candidate)stable++;else{candidate=label;stable=0}
-   if(label!=="UNKNOWN"&&label!=="NO DATA"&&stable>=8&&Date.now()-lastAdded>1400){sentence+=label;lastAdded=Date.now();stable=0;updateOutput()}
+   const label=data.label||"UNKNOWN";
+   predictionHistory.push(label);if(predictionHistory.length>7)predictionHistory.shift();
+   const votes=new Map();predictionHistory.forEach(value=>votes.set(value,(votes.get(value)||0)+1));
+   const [stableLabel,stableVotes]=[...votes.entries()].sort((a,b)=>b[1]-a[1])[0]||[label,0];
+   prediction.textContent=stableLabel;
+   confidence.textContent=data.confidence!=null?"Match confidence: "+Math.round(data.confidence*100)+"% · "+data.samples+" samples · "+stableVotes+"/7 stable":"No confident match";
+   if(stableLabel==="UNKNOWN"||stableLabel==="NO DATA"){
+    message.textContent="No close trained match. Try another sign.";
+    candidate="";stable=0;
+   }else if(predictionHistory.length>=7&&stableVotes>=5){
+    if(stableLabel===candidate)stable++;else{candidate=stableLabel;stable=1}
+    if(stable>=2&&Date.now()-lastAdded>1400){sentence+=stableLabel;lastAdded=Date.now();stable=0;updateOutput()}
+   }
   }catch(e){if(stream)message.textContent=e.message}
   finally{predictionBusy=false}
  }
@@ -224,48 +232,68 @@ if(video&&start&&stop){
       }
      }
     }else if(count>1){
-     prediction.textContent="—";confidence.textContent="Show one hand at a time";message.textContent="Common signs and letters are recognized one hand at a time.";candidate="";stable=0;wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;
+     prediction.textContent="—";confidence.textContent="Show one hand at a time";message.textContent="Common signs and letters are recognized one hand at a time.";candidate="";stable=0;predictionHistory=[];wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;
     }else{
-     prediction.textContent="—";confidence.textContent="Show one hand";message.textContent="No hands detected.";candidate="";stable=0;wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;
+     prediction.textContent="—";confidence.textContent="Show one hand";message.textContent="No hands detected.";candidate="";stable=0;predictionHistory=[];wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;
     }
    }catch(e){latestResult=null;message.textContent="Hand tracking error: "+e.message}
   }
   drawMarkers(latestResult);
   raf=requestAnimationFrame(frame);
  }
+ const userAgent=navigator.userAgent||"";
+ const platform=(navigator.userAgentData?.platform||navigator.platform||"")+" "+userAgent;
+ const isAndroidDevice=/Android/i.test(platform);
+ async function acquireCamera(){
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera requires HTTPS and a supported browser.");
+  const quality={width:{ideal:960},height:{ideal:720}};
+  if(!isAndroidDevice){
+   return navigator.mediaDevices.getUserMedia({video:{...quality,facingMode:{ideal:"user"}},audio:false});
+  }
+  try{
+   return await navigator.mediaDevices.getUserMedia({video:{...quality,facingMode:{exact:"environment"}},audio:false});
+  }catch(rearError){
+   if(["NotAllowedError","SecurityError","NotReadableError"].includes(rearError.name))throw rearError;
+   let permissionStream;
+   try{
+    permissionStream=await navigator.mediaDevices.getUserMedia({video:{...quality,facingMode:{ideal:"user"}},audio:false});
+   }catch(permissionError){throw permissionError}
+   const track=permissionStream.getVideoTracks()[0],settings=track?.getSettings?.()||{};
+   if(settings.facingMode==="environment"||/back|rear|environment|world/i.test(track?.label||""))return permissionStream;
+   permissionStream.getTracks().forEach(item=>item.stop());
+   const devices=await navigator.mediaDevices.enumerateDevices();
+   const rearCamera=devices.find(device=>device.kind==="videoinput"&&/back|rear|environment|world/i.test(device.label));
+   if(!rearCamera)throw new Error("No rear camera was found. Check that your Android browser has camera permission and that the rear camera is available.");
+   return navigator.mediaDevices.getUserMedia({video:{...quality,deviceId:{exact:rearCamera.deviceId}},audio:false});
+  }
+ }
  async function startCamera(){
   start.disabled=true;message.textContent="Requesting camera permission…";
   try{
-   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera requires HTTPS and a supported browser.");
-   // Require the rear-facing camera on mobile devices.
-   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:"environment"},width:{ideal:960},height:{ideal:720}},audio:false});
-   }catch(rearError){
-    const devices=await navigator.mediaDevices.enumerateDevices();
-    const rearCamera=devices.find(device=>device.kind==="videoinput"&&/back|rear|environment|world/i.test(device.label));
-    if(!rearCamera)throw new Error("Could not access the rear camera. Check camera permissions and device settings.");
-    stream=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:rearCamera.deviceId},width:{ideal:960},height:{ideal:720}},audio:false});
-   }
+   stream=await acquireCamera();
+   mirrorPreview=!isAndroidDevice;
+   video.classList.toggle("is-mirrored",mirrorPreview);
    video.srcObject=stream;await video.play();placeholder.hidden=true;
    if(state){state.textContent="CAMERA ON";state.classList.add("active")}
-   stop.disabled=false;message.textContent="Camera connected. Preparing hand tracking…";
+   stop.disabled=false;
+   message.textContent=(isAndroidDevice?"Rear camera":"Front camera")+" connected. Preparing hand tracking…";
    await loadModel();message.textContent=recognitionMode==="words"?"Camera running. Perform a trained common sign.":"Camera running. Hold a trained alphabet sign in view.";raf=requestAnimationFrame(frame);
   }catch(e){
    message.textContent=e.name==="NotAllowedError"?"Camera permission blocked. Allow camera access in your browser's site settings.":e.message;
-   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;placeholder.hidden=false;
+   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.classList.remove("is-mirrored");placeholder.hidden=false;
    if(state){state.textContent="CAMERA OFF";state.classList.remove("active")}
    start.disabled=false;stop.disabled=true;
   }
  }
  function stopCamera(){
-  if(raf)cancelAnimationFrame(raf);raf=null;latestResult=null;wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;drawMarkers(null);
-  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;placeholder.hidden=false;
+  if(raf)cancelAnimationFrame(raf);raf=null;latestResult=null;wordSequence=[];wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;predictionHistory=[];drawMarkers(null);
+  if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.classList.remove("is-mirrored");placeholder.hidden=false;
   if(state){state.textContent="CAMERA OFF";state.classList.remove("active")}
   start.disabled=false;stop.disabled=true;message.textContent="Camera stopped.";prediction.textContent="—";confidence.textContent="Waiting for a hand";candidate="";stable=0;
  }
  function setRecognitionMode(mode){
   recognitionMode=mode==="words"?"words":"alphabet";
-  wordSequence=[];lastWordPrediction=0;wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;candidate="";stable=0;
+  wordSequence=[];lastWordPrediction=0;wordCandidate="";wordStable=0;wordUncertainCount=0;wordLatched=false;candidate="";stable=0;predictionHistory=[];
   const words=recognitionMode==="words";
   alphabetModeButton?.setAttribute("aria-pressed",String(!words));
   commonSignsModeButton?.setAttribute("aria-pressed",String(words));
@@ -292,7 +320,7 @@ if(video&&start&&stop){
 // Homepage quick-practice quiz.
 const practiceImage=$("practiceImage"),practiceOptions=$("practiceOptions");
 if(practiceImage&&practiceOptions){
- const practiceFeedback=$("practiceFeedback"),practiceStreak=$("practiceStreak"),nextPractice=$("nextPractice");
+ const practiceFeedback=$("practiceFeedback"),practiceStreak=$("practiceStreak"),nextPractice=$("nextPractice"),resetPractice=$("resetPractice");
  let answer="",lastAnswer="",streak=0,question=0,answered=false;
  function shuffled(items){
   const result=items.slice();
@@ -303,6 +331,7 @@ if(practiceImage&&practiceOptions){
   const pool=letters.filter(letter=>letter!==lastAnswer);
   answer=pool[Math.floor(Math.random()*pool.length)];
   lastAnswer=answer;question++;answered=false;
+  practiceFeedback.classList.remove("is-correct","is-wrong");
   practiceImage.src="/api/signs/"+answer;
   practiceImage.alt="Hand sign quiz question "+question+". Choose the matching letter.";
   practiceFeedback.textContent="Pick the letter that matches the sign.";
@@ -327,6 +356,7 @@ if(practiceImage&&practiceOptions){
   });
  }
  nextPractice.addEventListener("click",()=>{loadPracticeQuestion();practiceOptions.querySelector("button")?.focus()});
+ resetPractice?.addEventListener("click",()=>{streak=0;question=0;lastAnswer="";practiceStreak.textContent="0";loadPracticeQuestion();practiceOptions.querySelector("button")?.focus()});
  loadPracticeQuestion();
 }
 
@@ -343,11 +373,11 @@ if(practiceImage&&practiceOptions){
 })();
 
 
-/* Branded transitions for forward navigation and browser Back/Forward. */
+/* Branded transitions without delaying the start of page navigation. */
 (function(){
  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  let busy=false;
- const duration=1200;
+ const duration=1200,pendingKey="signcipher-pending-transition";
  const messages=[
   [/camera/i,"Preparing your sign studio…"],
   [/common-signs/i,"Getting your signs ready…"],
@@ -366,25 +396,28 @@ if(practiceImage&&practiceOptions){
   }
   return overlay;
  }
- function show(url){
-  if(busy)return;busy=true;
+ function displayOverlay(message,returning=false){
   const overlay=getOverlay();
   overlay.classList.remove("is-returning");
-  overlay.querySelector(".transition-message").textContent=messageFor(url);
+  overlay.querySelector(".transition-message").textContent=message;
+  if(returning)overlay.classList.add("is-returning");
   overlay.classList.add("is-active");
-  window.setTimeout(()=>{location.href=url},duration);
+  window.setTimeout(()=>{overlay.classList.remove("is-active","is-returning");window.setTimeout(()=>overlay.remove(),260)},duration);
+ }
+ function show(url){
+  if(busy)return;busy=true;
+  try{sessionStorage.setItem(pendingKey,JSON.stringify({message:messageFor(url),time:Date.now()}))}catch(_){}
+  location.href=url;
  }
  window.addEventListener("pageshow",event=>{
   busy=false;
-  const overlay=document.getElementById("pageTransition");
-  if(overlay){overlay.classList.remove("is-active","is-returning");overlay.remove()}
+  const old=document.getElementById("pageTransition");
+  if(old){old.classList.remove("is-active","is-returning");old.remove()}
+  let pending=null;
+  try{pending=JSON.parse(sessionStorage.getItem(pendingKey)||"null");sessionStorage.removeItem(pendingKey)}catch(_){}
+  if(pending&&Date.now()-pending.time<10000){displayOverlay(pending.message);return}
   const nav=performance.getEntriesByType("navigation")[0];
-  if(event.persisted||nav?.type==="back_forward"){
-   const returning=getOverlay();
-   returning.querySelector(".transition-message").textContent="Returning to your previous page…";
-   returning.classList.add("is-returning","is-active");
-   window.setTimeout(()=>{returning.classList.remove("is-active","is-returning");window.setTimeout(()=>returning.remove(),260)},duration);
-  }
+  if(event.persisted||nav?.type==="back_forward")displayOverlay("Returning to your previous page…",true);
  });
  window.addEventListener("pagehide",()=>{busy=false});
  document.addEventListener("click",event=>{
