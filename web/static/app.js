@@ -143,26 +143,18 @@ if(video&&start&&stop){
  }
  async function loadModel(){
   if(landmarker)return landmarker;
-  message.textContent="Loading hand-tracking model…";
-  // Use independent module and WASM hosts. Some mobile networks block Unpkg,
-  // while others block jsDelivr; esm.sh provides a third module route.
-  const sources=[
-   {module:"https://esm.sh/@mediapipe/tasks-vision@0.10.22?bundle",wasm:"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"},
-   {module:"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs",wasm:"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"},
-   {module:"https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs",wasm:"https://fastly.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"},
-   {module:"https://gcore.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs",wasm:"https://gcore.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm"}
-  ];
-  let errors=[];
-  for(const source of sources){
-   try{
-    message.textContent="Connecting to hand-tracking service…";
-    const vision=await import(source.module);
-    const files=await vision.FilesetResolver.forVisionTasks(source.wasm);
-    landmarker=await vision.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"},runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.55});
-    return landmarker;
-   }catch(e){errors.push((new URL(source.module)).hostname+": "+(e?.message||String(e)))}
+  message.textContent="Loading hand-tracking engine…";
+  try{
+   // Load the pinned MediaPipe runtime, WASM and model from this app's own origin.
+   // This avoids dependence on third-party CDNs that may be blocked on mobile networks.
+   const vision=await import("/static/vendor/mediapipe/vision_bundle.mjs");
+   const files=await vision.FilesetResolver.forVisionTasks("/static/vendor/mediapipe/wasm");
+   landmarker=await vision.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:"/static/vendor/mediapipe/hand_landmarker.task"},runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.55});
+   return landmarker;
+  }catch(e){
+   landmarker=null;
+   throw new Error("Could not start the locally hosted hand-tracking engine. "+(e?.message||String(e))+". Reload the page and try again.");
   }
-  throw new Error("Hand tracking could not be downloaded from the available providers. Check your connection or try another network. "+errors.join(" | "));
  }
  async function requestWordPrediction(sequence,requestedAt){
   if(wordPredictionBusy||requestedAt-lastWordPrediction<350||sequence.length!==30)return;
