@@ -16,7 +16,7 @@ function applySiteTheme(theme,persist=false){
  if(meta)meta.content=active==="dark"?"#080b13":"#f5f7fc";
  if(persist){try{localStorage.setItem("signcipher-theme",active)}catch(_){}}
 }
-let initialTheme="dark";
+let initialTheme="light";
 try{if(localStorage.getItem("signcipher-theme")==="light")initialTheme="light"}catch(_){}
 applySiteTheme(initialTheme);
 themeToggle?.addEventListener("click",()=>applySiteTheme(document.documentElement.dataset.theme==="light"?"dark":"light",true));
