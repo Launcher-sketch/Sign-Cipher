@@ -343,10 +343,11 @@ if(practiceImage&&practiceOptions){
 })();
 
 
-/* Branded soft-glass transition between internal pages */
+/* Branded transitions for forward navigation and browser Back/Forward. */
 (function(){
  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
  let busy=false;
+ const duration=1200;
  const messages=[
   [/camera/i,"Preparing your sign studio…"],
   [/common-signs/i,"Getting your signs ready…"],
@@ -356,23 +357,34 @@ if(practiceImage&&practiceOptions){
   [/.*/,"Taking you to your next space…"]
  ];
  function messageFor(url){const path=new URL(url,location.href).pathname;return (messages.find(([re])=>re.test(path))||messages[messages.length-1])[1]}
- function show(url){
-  if(busy)return;busy=true;
+ function getOverlay(){
   let overlay=document.getElementById("pageTransition");
   if(!overlay){
    overlay=document.createElement("div");overlay.id="pageTransition";overlay.className="page-transition";
    overlay.innerHTML='<div class="transition-glow"></div><div class="transition-content"><div class="transition-logo-wrap"><span class="transition-ring ring-a"></span><span class="transition-ring ring-b"></span><img class="transition-logo" src="/static/sign-cipher-mark.svg" alt="Sign Cipher"></div><div class="transition-title">Sign <span>Cipher</span></div><p class="transition-message"></p><div class="transition-progress"><i></i></div></div>';
    document.body.appendChild(overlay);
   }
+  return overlay;
+ }
+ function show(url){
+  if(busy)return;busy=true;
+  const overlay=getOverlay();
+  overlay.classList.remove("is-returning");
   overlay.querySelector(".transition-message").textContent=messageFor(url);
   overlay.classList.add("is-active");
-  window.setTimeout(()=>{location.href=url},300);
+  window.setTimeout(()=>{location.href=url},duration);
  }
- // Clear transition UI when a page is restored from browser back/forward cache.
- window.addEventListener("pageshow",()=>{
+ window.addEventListener("pageshow",event=>{
   busy=false;
-  const activeOverlay=document.getElementById("pageTransition");
-  if(activeOverlay){activeOverlay.classList.remove("is-active");activeOverlay.remove()}
+  const overlay=document.getElementById("pageTransition");
+  if(overlay){overlay.classList.remove("is-active","is-returning");overlay.remove()}
+  const nav=performance.getEntriesByType("navigation")[0];
+  if(event.persisted||nav?.type==="back_forward"){
+   const returning=getOverlay();
+   returning.querySelector(".transition-message").textContent="Returning to your previous page…";
+   returning.classList.add("is-returning","is-active");
+   window.setTimeout(()=>{returning.classList.remove("is-active","is-returning");window.setTimeout(()=>returning.remove(),260)},duration);
+  }
  });
  window.addEventListener("pagehide",()=>{busy=false});
  document.addEventListener("click",event=>{
