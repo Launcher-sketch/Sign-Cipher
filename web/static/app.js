@@ -101,7 +101,7 @@ if(video&&start&&stop){
   const point=p=>({x:mirrorPreview?rect.width-(offsetX+p.x*imageWidth):offsetX+p.x*imageWidth,y:offsetY+p.y*imageHeight});
   const now=performance.now(),elapsed=lastDrawAt?Math.min(80,now-lastDrawAt):16,alpha=1-Math.exp(-elapsed/18);
   lastDrawAt=now;
-  const currentHands=new Map(),lineWidth=Math.max(1.8,rect.width/230);
+  const currentHands=new Map(),lineWidth=Math.max(3,Math.min(5.5,rect.width/180));
   result.landmarks.forEach((hand,index)=>{
    const key=result.handedness?.[index]?.[0]?.categoryName||"hand-"+index;
    const previous=smoothedHands.get(key);
@@ -114,7 +114,7 @@ if(video&&start&&stop){
    ctx.beginPath();
    handConnections.forEach(([a,b])=>{if(pts[a]&&pts[b]){ctx.moveTo(pts[a].x,pts[a].y);ctx.lineTo(pts[b].x,pts[b].y)}});
    ctx.stroke();
-   pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,i===4||i===8||i===12||i===16||i===20?4.5:3.4,0,Math.PI*2);ctx.fillStyle="#ff3048";ctx.strokeStyle="#fff";ctx.lineWidth=1.3;ctx.shadowBlur=7;ctx.fill();ctx.stroke()});
+   pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,i===4||i===8||i===12||i===16||i===20?7.5:5.5,0,Math.PI*2);ctx.fillStyle="#ff3048";ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.shadowBlur=10;ctx.fill();ctx.stroke()});
   });
   smoothedHands=currentHands;
  }
@@ -304,7 +304,8 @@ if(video&&start&&stop){
  alphabetModeButton?.addEventListener("click",()=>setRecognitionMode("alphabet"));
  commonSignsModeButton?.addEventListener("click",()=>setRecognitionMode("words"));
  // Warm up MediaPipe in the background so Start camera feels responsive.
- window.setTimeout(()=>{if(!landmarker&&!modelPromise)void loadModel().catch(()=>{})},500);
+ // Begin loading immediately on page entry; don't wait for the user to press Start.
+ void loadModel().catch(()=>{});
  start.addEventListener("click",startCamera);stop.addEventListener("click",stopCamera);
  $("spaceRecognized")?.addEventListener("click",()=>{if(recognitionMode==="alphabet"){if(sentence&&!sentence.endsWith(" "))sentence+=" ";updateOutput();message.textContent="Space added."}});
  $("clearRecognized")?.addEventListener("click",()=>{sentence="";wordSentence="";updateOutput();message.textContent="Recognized text cleared."});
