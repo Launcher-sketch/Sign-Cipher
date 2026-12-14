@@ -1,3 +1,4 @@
+import asyncio
 from pathlib import Path
 import re
 from functools import lru_cache
@@ -18,6 +19,17 @@ WORD_FEATURES = 63
 
 app = FastAPI(title="Sign Cipher", description="A sign-language learning and communication project.", version="0.2.0")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.on_event("startup")
+async def warm_mediapipe_assets():
+    """Prepare tracking assets before users open the camera workspace."""
+    try:
+        from web.vendor_mediapipe import ensure_assets
+        await asyncio.to_thread(ensure_assets)
+    except Exception as exc:
+        # Keep the rest of the site available if an external asset host is down.
+        print(f"MediaPipe startup warm-up deferred: {exc}", flush=True)
 
 
 class PredictionRequest(BaseModel):
