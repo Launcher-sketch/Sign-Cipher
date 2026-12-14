@@ -365,3 +365,59 @@ html[data-theme="dark"] .brand-intro{background:radial-gradient(ellipse at 50% 4
 .page-transition.is-returning .transition-content{animation:transition-return-in .42s cubic-bezier(.2,.85,.2,1) both}
 .page-transition.is-returning .transition-logo{animation-duration:1.15s}
 @keyframes transition-return-in{0%{opacity:0;transform:translateY(-12px) scale(.94)}100%{opacity:1;transform:translateY(0) scale(1)}}
+
+
+/* Camera workspace refinement: larger preview and cleaner responsive hierarchy. */
+.workspace-main{width:min(1320px,calc(100% - 48px))}
+.workspace-main>.page-intro{max-width:850px;margin-bottom:26px}
+.camera-layout{grid-template-columns:minmax(0,1.7fr) minmax(290px,.72fr);gap:20px}
+.camera-card{padding:24px}
+.camera-stage{height:clamp(390px,43vw,590px);min-height:390px;border-radius:12px}
+.camera-sidebar{gap:16px}
+.prediction-card{min-height:174px;padding:22px}
+.recognized-output{padding:22px;min-height:190px}
+.camera-actions{gap:12px;margin-top:16px}
+.tool-message{max-width:72ch}
+.supported-signs{font-size:13px;line-height:1.6}
+@media(max-width:1100px){
+ .camera-layout{grid-template-columns:minmax(0,1fr)}
+ .camera-stage{height:clamp(400px,58vw,620px)}
+ .camera-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .camera-sidebar .tip-card{grid-column:1/-1}
+}
+@media(max-width:760px){
+ .workspace-main{width:calc(100% - 32px);padding-top:30px}
+ .workspace-main>.page-intro{margin-bottom:20px}
+ .workspace-main .page-intro h1{font-size:clamp(36px,8.5vw,48px)}
+ .camera-card{padding:18px}
+ .camera-stage{height:clamp(380px,66svh,590px);min-height:380px}
+ .camera-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .camera-sidebar .recognized-output{grid-column:1/-1}
+ .camera-sidebar .tip-card{grid-column:1/-1}
+}
+@media(max-width:560px){
+ .workspace-main{width:calc(100% - 24px);padding-top:24px}
+ .workspace-main>.page-intro{margin-bottom:16px}
+ .workspace-main .page-intro h1{margin-bottom:10px}
+ .workspace-main .page-intro .hero-description{font-size:14px;line-height:1.55}
+ .workspace-main .home-return-row{margin-top:14px}
+ .camera-card{padding:14px}
+ .camera-card .tool-card-heading{gap:8px;margin-bottom:12px}
+ .tool-card-heading h2,.sequence-heading h2{font-size:19px}
+ .camera-stage{height:clamp(370px,64svh,560px);min-height:370px}
+ .camera-sidebar{grid-template-columns:minmax(0,1fr);gap:10px}
+ .camera-sidebar .recognized-output,.camera-sidebar .tip-card{grid-column:auto}
+ .prediction-card{min-height:132px;padding:17px}
+ .prediction-card>strong{font-size:42px}
+ .recognized-output{min-height:0;padding:17px}
+ .camera-actions{gap:8px}
+ .camera-actions .button{flex:1 1 130px}
+ .marker-toggle{width:100%;padding:0 2px}
+ .tool-message{font-size:12px;line-height:1.5}
+ .supported-signs{margin-bottom:12px;padding:10px 12px;font-size:12px}
+}
+@media(max-width:380px){
+ .camera-stage{height:370px;min-height:370px}
+ .camera-card .tool-card-heading h2{font-size:17px}
+ .tool-pill{font-size:10px;padding:4px 8px}
+}
