@@ -123,7 +123,7 @@ if(video&&start&&stop){
   const activeOutput=recognitionMode==="words"?wordSentence:sentence;
   if(recognized)recognized.textContent=activeOutput||(recognitionMode==="words"?"Recognized signs will appear here.":"Your recognized letters will appear here.");
   if(outputCount){
-   const count=recognitionMode==="words"?(wordSentence?wordSentence.trim().split(/\\s+/).length:0):sentence.length;
+   const count=recognitionMode==="words"?(wordSentence?wordSentence.trim().split(/\s+/).length:0):sentence.length;
    outputCount.textContent=count+(recognitionMode==="words"?" signs":" letters");
   }
  }
@@ -299,7 +299,8 @@ if(video&&start&&stop){
  alphabetModeButton?.addEventListener("click",()=>setRecognitionMode("alphabet"));
  commonSignsModeButton?.addEventListener("click",()=>setRecognitionMode("words"));
  start.addEventListener("click",startCamera);stop.addEventListener("click",stopCamera);
- $("spaceRecognized")?.addEventListener("click",()=>{if(recognitionMode==="alphabet"){if(sentence&&!sentence.endsWith(" "))sentence+=" ";updateOutput();message.textContent="Space added."}});\n $("clearRecognized")?.addEventListener("click",()=>{sentence="";wordSentence="";updateOutput();message.textContent="Recognized text cleared."});
+ $("spaceRecognized")?.addEventListener("click",()=>{if(recognitionMode==="alphabet"){if(sentence&&!sentence.endsWith(" "))sentence+=" ";updateOutput();message.textContent="Space added."}});
+ $("clearRecognized")?.addEventListener("click",()=>{sentence="";wordSentence="";updateOutput();message.textContent="Recognized text cleared."});
  $("copyRecognized")?.addEventListener("click",async()=>{
   const activeOutput=recognitionMode==="words"?wordSentence:sentence;
   if(!activeOutput){message.textContent="There is no recognized text to copy yet.";return}
