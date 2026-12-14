@@ -254,40 +254,22 @@ if(video&&start&&stop){
  }
  const userAgent=navigator.userAgent||"";
  const platform=(navigator.userAgentData?.platform||navigator.platform||"")+" "+userAgent;
- const isAndroidDevice=/Android/i.test(platform);
  async function acquireCamera(){
   if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera requires HTTPS and a supported browser.");
   const quality={width:{ideal:960},height:{ideal:720}};
-  if(!isAndroidDevice){
-   return navigator.mediaDevices.getUserMedia({video:{...quality,facingMode:{ideal:"user"}},audio:false});
-  }
-  try{
-   return await navigator.mediaDevices.getUserMedia({video:{...quality,facingMode:{exact:"environment"}},audio:false});
-  }catch(rearError){
-   if(["NotAllowedError","SecurityError","NotReadableError"].includes(rearError.name))throw rearError;
-   let permissionStream;
-   try{
-    permissionStream=await navigator.mediaDevices.getUserMedia({video:{...quality,facingMode:{ideal:"user"}},audio:false});
-   }catch(permissionError){throw permissionError}
-   const track=permissionStream.getVideoTracks()[0],settings=track?.getSettings?.()||{};
-   if(settings.facingMode==="environment"||/back|rear|environment|world/i.test(track?.label||""))return permissionStream;
-   permissionStream.getTracks().forEach(item=>item.stop());
-   const devices=await navigator.mediaDevices.enumerateDevices();
-   const rearCamera=devices.find(device=>device.kind==="videoinput"&&/back|rear|environment|world/i.test(device.label));
-   if(!rearCamera)throw new Error("No rear camera was found. Check that your Android browser has camera permission and that the rear camera is available.");
-   return navigator.mediaDevices.getUserMedia({video:{...quality,deviceId:{exact:rearCamera.deviceId}},audio:false});
-  }
+  // Prefer the selfie/front camera on phones and tablets, including Android.
+  return navigator.mediaDevices.getUserMedia({video:{...quality,facingMode:{ideal:"user"}},audio:false});
  }
  async function startCamera(){
   start.disabled=true;message.textContent="Requesting camera permission…";
   try{
    stream=await acquireCamera();
-   mirrorPreview=!isAndroidDevice;
+   mirrorPreview=true;
    video.classList.toggle("is-mirrored",mirrorPreview);
    video.srcObject=stream;await video.play();placeholder.hidden=true;
    if(state){state.textContent="CAMERA ON";state.classList.add("active")}
    stop.disabled=false;
-   message.textContent=(isAndroidDevice?"Rear camera":"Front camera")+" connected. Preparing hand tracking…";
+   message.textContent="Front camera connected. Preparing hand tracking…";
    await loadModel();message.textContent=recognitionMode==="words"?"Camera running. Perform a trained common sign.":"Camera running. Hold a trained alphabet sign in view.";raf=requestAnimationFrame(frame);
   }catch(e){
    message.textContent=e.name==="NotAllowedError"?"Camera permission blocked. Allow camera access in your browser's site settings.":e.message;
