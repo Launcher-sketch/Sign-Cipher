@@ -96,7 +96,7 @@ if(video&&start&&stop){
   const ctx=overlay.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);
   if(!showMarkers?.checked||!result?.landmarks?.length){smoothedHands.clear();lastDrawAt=0;return}
   const sourceWidth=video.videoWidth||rect.width,sourceHeight=video.videoHeight||rect.height;
-  const scale=Math.max(rect.width/sourceWidth,rect.height/sourceHeight),imageWidth=sourceWidth*scale,imageHeight=sourceHeight*scale;
+  const scale=Math.min(rect.width/sourceWidth,rect.height/sourceHeight),imageWidth=sourceWidth*scale,imageHeight=sourceHeight*scale;
   const offsetX=(rect.width-imageWidth)/2,offsetY=(rect.height-imageHeight)/2;
   const point=p=>({x:mirrorPreview?rect.width-(offsetX+p.x*imageWidth):offsetX+p.x*imageWidth,y:offsetY+p.y*imageHeight});
   const now=performance.now(),elapsed=lastDrawAt?Math.min(80,now-lastDrawAt):16,alpha=1-Math.exp(-elapsed/18);
@@ -141,23 +141,26 @@ if(video&&start&&stop){
   });
   return [...left,...right];
  }
+ let modelPromise=null;
  async function loadModel(){
   if(landmarker)return landmarker;
-  message.textContent="Preparing hand-tracking engine…";
-  try{
-   // The server fetches the pinned runtime once, then serves it from this origin.
-   const prepared=await fetch("/api/mediapipe-assets",{method:"POST"});
-   const status=await prepared.json().catch(()=>({}));
-   if(!prepared.ok)throw new Error(status.detail||"The server could not prepare the hand-tracking files.");
-   message.textContent="Starting hand-tracking engine…";
-   const vision=await import("/static/vendor/mediapipe/vision_bundle.mjs");
-   const files=await vision.FilesetResolver.forVisionTasks("/static/vendor/mediapipe/wasm");
-   landmarker=await vision.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:"/static/vendor/mediapipe/hand_landmarker.task"},runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.55});
-   return landmarker;
-  }catch(e){
-   landmarker=null;
-   throw new Error("Could not start hand tracking. "+(e?.message||String(e))+". Please retry.");
-  }
+  if(modelPromise)return modelPromise;
+  modelPromise=(async()=>{
+   try{
+    // Prepare and initialize the tracking engine before the user presses Start.
+    const prepared=await fetch("/api/mediapipe-assets",{method:"POST"});
+    const status=await prepared.json().catch(()=>({}));
+    if(!prepared.ok)throw new Error(status.detail||"The server could not prepare the hand-tracking files.");
+    const vision=await import("/static/vendor/mediapipe/vision_bundle.mjs");
+    const files=await vision.FilesetResolver.forVisionTasks("/static/vendor/mediapipe/wasm");
+    landmarker=await vision.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:"/static/vendor/mediapipe/hand_landmarker.task"},runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.55});
+    return landmarker;
+   }catch(e){
+    landmarker=null;
+    throw new Error("Could not start hand tracking. "+(e?.message||String(e))+". Please retry.");
+   }
+  })();
+  try{return await modelPromise}finally{modelPromise=null}
  }
  async function requestWordPrediction(sequence,requestedAt){
   if(wordPredictionBusy||requestedAt-lastWordPrediction<350||sequence.length!==30)return;
@@ -261,7 +264,9 @@ if(video&&start&&stop){
   return navigator.mediaDevices.getUserMedia({video:{...quality,facingMode:{ideal:"user"}},audio:false});
  }
  async function startCamera(){
-  start.disabled=true;message.textContent="Requesting camera permission…";
+  start.disabled=true;message.textContent="Connecting to your camera…";
+  // Start model preparation in parallel with the camera permission request.
+  const modelTask=loadModel();
   try{
    stream=await acquireCamera();
    mirrorPreview=true;
@@ -269,8 +274,8 @@ if(video&&start&&stop){
    video.srcObject=stream;await video.play();placeholder.hidden=true;
    if(state){state.textContent="CAMERA ON";state.classList.add("active")}
    stop.disabled=false;
-   message.textContent="Front camera connected. Preparing hand tracking…";
-   await loadModel();message.textContent=recognitionMode==="words"?"Camera running. Perform a trained common sign.":"Camera running. Hold a trained alphabet sign in view.";raf=requestAnimationFrame(frame);
+   message.textContent="Camera connected. Activating hand tracking…";
+   await modelTask;message.textContent=recognitionMode==="words"?"Camera running. Perform a trained common sign.":"Camera running. Hold a trained alphabet sign in view.";raf=requestAnimationFrame(frame);
   }catch(e){
    message.textContent=e.name==="NotAllowedError"?"Camera permission blocked. Allow camera access in your browser's site settings.":e.message;
    if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.classList.remove("is-mirrored");placeholder.hidden=false;
@@ -298,6 +303,8 @@ if(video&&start&&stop){
  }
  alphabetModeButton?.addEventListener("click",()=>setRecognitionMode("alphabet"));
  commonSignsModeButton?.addEventListener("click",()=>setRecognitionMode("words"));
+ // Warm up MediaPipe in the background so Start camera feels responsive.
+ window.setTimeout(()=>{if(!landmarker&&!modelPromise)void loadModel().catch(()=>{})},500);
  start.addEventListener("click",startCamera);stop.addEventListener("click",stopCamera);
  $("spaceRecognized")?.addEventListener("click",()=>{if(recognitionMode==="alphabet"){if(sentence&&!sentence.endsWith(" "))sentence+=" ";updateOutput();message.textContent="Space added."}});
  $("clearRecognized")?.addEventListener("click",()=>{sentence="";wordSentence="";updateOutput();message.textContent="Recognized text cleared."});
