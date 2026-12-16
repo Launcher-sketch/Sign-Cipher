@@ -190,6 +190,37 @@ async def predict(request: PredictionRequest):
     }
 
 
+def _dtw_sequence_distance(reference: np.ndarray, query: np.ndarray) -> float:
+    """Compare two 30-frame gestures while allowing modest speed variation."""
+    frame_cost = np.sqrt(np.mean(
+        (reference[:, None, :] - query[None, :, :]) ** 2,
+        axis=2
+    ))
+    rows, cols = frame_cost.shape
+    costs = np.full((rows + 1, cols + 1), np.inf, dtype=np.float32)
+    lengths = np.zeros((rows + 1, cols + 1), dtype=np.float32)
+    costs[0, 0] = 0.0
+
+    for i in range(1, rows + 1):
+        for j in range(1, cols + 1):
+            options = (
+                costs[i - 1, j - 1],
+                costs[i - 1, j],
+                costs[i, j - 1],
+            )
+            choice = int(np.argmin(options))
+            if choice == 0:
+                pi, pj = i - 1, j - 1
+            elif choice == 1:
+                pi, pj = i - 1, j
+            else:
+                pi, pj = i, j - 1
+            costs[i, j] = frame_cost[i - 1, j - 1] + costs[pi, pj]
+            lengths[i, j] = lengths[pi, pj] + 1.0
+
+    return float(costs[rows, cols] / max(1.0, lengths[rows, cols]))
+
+
 @app.post("/api/predict-common-sign")
 async def predict_common_sign(request: WordPredictionRequest):
     try:
@@ -204,7 +235,8 @@ async def predict_common_sign(request: WordPredictionRequest):
     if not np.isfinite(sequence).all():
         raise HTTPException(status_code=422, detail="Sequence contains invalid numbers.")
 
-    # Match the original VS Code word recognizer's five-neighbor vote.
+    # Keep the existing recognizer for most signs. NO, YES and OKAY are
+    # a commonly confused group, so compare their motion with time alignment.
     differences = X - sequence[np.newaxis, :, :]
     distances = np.sqrt(np.mean(differences ** 2, axis=(1, 2)))
     k = min(5, len(distances))
@@ -213,6 +245,35 @@ async def predict_common_sign(request: WordPredictionRequest):
     label = str(labels[np.argmax(counts)])
     confidence = float(np.max(counts) / k)
     distance = float(distances[nearest[0]])
+
+    confusion_group = {"NO", "YES", "OKAY"}
+    if label.upper() in confusion_group:
+        candidate_indices = np.flatnonzero(np.isin(np.char.upper(y), list(confusion_group)))
+        if len(candidate_indices):
+            motion_distances = np.asarray([
+                _dtw_sequence_distance(X[index], sequence)
+                for index in candidate_indices
+            ], dtype=np.float32)
+            motion_order = np.argsort(motion_distances)
+            motion_k = min(5, len(motion_order))
+            motion_nearest = motion_order[:motion_k]
+            motion_labels = y[candidate_indices[motion_nearest]]
+            motion_values, motion_counts = np.unique(motion_labels, return_counts=True)
+            motion_label = str(motion_values[np.argmax(motion_counts)])
+            motion_confidence = float(np.max(motion_counts) / motion_k)
+            motion_distance = float(motion_distances[motion_nearest[0]])
+
+            # Only replace the original answer when the motion-aware match
+            # is within the existing distance limit; otherwise reject it.
+            if motion_distance <= 0.45:
+                label = motion_label
+                confidence = motion_confidence
+                distance = motion_distance
+            else:
+                label = "UNCERTAIN"
+                confidence = motion_confidence
+                distance = motion_distance
+
     if distance > 0.45:
         label = "UNCERTAIN"
     return {
